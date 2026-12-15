@@ -37,7 +37,8 @@
 \definecolor{softgrey}{HTML}{F2F5F8}
 \definecolor{midgrey}{HTML}{9AA5B1}
 
-\captionsetup{font={small},labelfont={sf,bf,color=navy},margin=6pt}
+\captionsetup{font={small},labelfont={sf,bf,color=navy},margin=6pt,justification=raggedright,singlelinecheck=false}
+\emergencystretch=1.2em
 \lstset{basicstyle=\small\ttfamily,breaklines=true,frame=single,framerule=0.4pt,rulecolor=\color{midgrey},backgroundcolor=\color{softgrey},columns=fullflexible}
 
 \setlength{\parskip}{5pt}
@@ -201,6 +202,7 @@ Figure~\ref{fig:labels} shows where the rows actually are. The long tail is the 
 
 \begin{figure}[H]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}
 \begin{axis}[
   xbar, width=0.94\textwidth, height=4.6cm,
@@ -220,7 +222,8 @@ Figure~\ref{fig:labels} shows where the rows actually are. The long tail is the 
 ]
 \addplot[fill=navy,draw=navy] coordinates {(8.8,0) [8{,}752 (1.8\%)] (97.3,1) [97{,}278 (19.7\%)] (107.2,2) [107{,}201 (21.7\%)] (280.8,3) [280{,}790 (56.8\%)]};
 \end{axis}
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption{Label distribution after collapsing the 22 attack types. Every remaining attack type except smurf and Neptune together fits in the bottom bar.}
 \label{fig:labels}
 \end{figure}
@@ -267,6 +270,7 @@ Figure~\ref{fig:pipeline} is the whole system on one line. The part that changed
 
 \begin{figure}[H]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
   node distance=7mm and 9mm,
   box/.style={rectangle,rounded corners=3pt,draw=navy,thick,fill=white,align=center,font=\sffamily\small,inner sep=6pt,minimum height=12mm},
@@ -284,7 +288,8 @@ Figure~\ref{fig:pipeline} is the whole system on one line. The part that changed
 \draw[arrow] (pca) -- (ann);
 \node[below=3mm of split,font=\sffamily\footnotesize,color=coral,align=center] (note) {test rows stay locked\\away until the end};
 \draw[coral,dashed,thick] (split.south) -- (note.north);
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption{Preprocessing order in the rebuilt pipeline. Fitting the encoder, scaler or PCA on the full file before splitting leaks information from the test rows into training, which flatters the score.}
 \label{fig:pipeline}
 \end{figure}
@@ -501,7 +506,7 @@ The model itself is deliberately small. Fourteen thousand parameters, 32 input c
 
 \clearpage
 \begin{thebibliography}{9}
-\small
+\small\raggedright
 \bibitem{kdd99} KDD Cup 1999 competition data, 10 percent training file. UCI Machine Learning Repository, \url{https://kdd.ics.uci.edu/databases/kddcup99/kddcup.data_10_percent.gz}. Mirror of the same file: \url{https://ndownloader.figshare.com/files/5976042}.
 \bibitem{kddtask} KDD Cup 1999 task description, feature definitions and attack family list. \url{https://kdd.ics.uci.edu/databases/kddcup99/task.html}.
 \bibitem{shenfield} A.~Shenfield, \emph{Intelligent Intrusion Detection}, Sheffield Hallam University, 2018. \url{https://shura.shu.ac.uk/20882/}.

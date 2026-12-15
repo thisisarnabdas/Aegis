@@ -35,14 +35,14 @@
 \setbeamercolor{title}{fg=white}
 \setbeamercolor{author}{fg=tealdark}
 \setbeamertemplate{frametitle}{%
-  \nointerlineskip\begin{beamercolorbox}[wd=\paperwidth,ht=2.6ex,dp=1.1ex,leftskip=0.35cm,rightskip=0.35cm]{frametitle}
-    \usebeamerfont{frametitle}\insertframetitle\hfill{\footnotesize\insertframenumber\,/\,\inserttotalframenumber}
+  \nointerlineskip\begin{beamercolorbox}[wd=\paperwidth,ht=2.6ex,dp=1.1ex]{frametitle}
+    \hspace*{0.35cm}\usebeamerfont{frametitle}\insertframetitle\hfill{\footnotesize\insertframenumber\,/\,\inserttotalframenumber}\hspace*{0.35cm}
   \end{beamercolorbox}%
-  \vspace{-1pt}{\color{tealdark}\rule{\paperwidth}{1.4pt}}%
+  \par\noindent\vspace{-1pt}\rlap{\color{tealdark}\rule{\paperwidth}{1.4pt}}%
 }
 \setbeamertemplate{footline}{%
-  \begin{beamercolorbox}[wd=\paperwidth,ht=3.1ex,dp=1.1ex,leftskip=0.35cm,rightskip=0.35cm]{author in head/foot}
-    {\scriptsize\color{midgrey} AEGIS on Network Intrusion Detection \hfill {\color{navy}\textbf{Arnab Das (19301029) and Avizit Sarkar (19201113), BRAC University}}}
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.4ex,dp=1.0ex]{author in head/foot}
+    \hspace*{0.35cm}{\scriptsize\color{midgrey} AEGIS \hfill {\color{navy}\textbf{Arnab Das and Avizit Sarkar, BRAC University}}}\hspace*{0.35cm}
   \end{beamercolorbox}%
 }
 \renewcommand{\arraystretch}{1.3}
@@ -91,7 +91,7 @@
     \node[fill=coral,rounded corners=3pt,inner sep=5pt,text=white,font=\sffamily\footnotesize\bfseries] at (3.2,0) {Accuracy 0.9995};
   \end{tikzpicture}
 \end{center}
-\vspace*{0.25cm}
+\vspace*{0.05cm}
 \end{frame}
 }
 
@@ -156,6 +156,7 @@
   \begin{columns}[T]
     \begin{column}{0.56\textwidth}
       \centering
+      \resizebox{\linewidth}{!}{%
       \begin{tikzpicture}
       \begin{axis}[
         xbar, width=\textwidth, height=4.9cm,
@@ -172,7 +173,8 @@
       ]
       \addplot[fill=navy,draw=navy] coordinates {(8.8,0) [8{,}752] (97.3,1) [97{,}278] (107.2,2) [107{,}201] (280.8,3) [280{,}790]};
       \end{axis}
-      \end{tikzpicture}
+      \end{tikzpicture}%
+      }
     \end{column}
     \begin{column}{0.42\textwidth}
       \begin{warnbox}[Read this before any accuracy]
@@ -206,7 +208,7 @@
   \end{columns}
   \vspace{0.35cm}
   \begin{pointbox}[Pattern across the papers]
-    The architectures differ a lot. The preprocessing rarely does: encode, scale, shrink, train. The fights are always about evaluation.
+    Architectures differ a lot. Preprocessing rarely does. The fights are always about evaluation.
   \end{pointbox}
 \end{frame}
 
@@ -227,7 +229,7 @@
   \end{tabularx}
   \vspace{0.4cm}
   \begin{warnbox}[Honest note]
-    With 52 U2R rows split three ways, the model sees roughly 36 of them in training. Whatever it learns about privilege escalation from that is mostly luck, and our binary framing hides it rather than fixing it.
+    With 52 U2R rows in total, the model sees about 36 in training. Binary framing hides that rather than fixing it.
   \end{warnbox}
 \end{frame}
 
@@ -358,6 +360,7 @@
 \begin{frame}{Experiment 2: principal components}
   \centering
   \rowcolors{2}{softgrey}{white}
+  \small\renewcommand{\arraystretch}{1.12}
   \begin{tabular}{@{}r r l@{}}
     \toprule
     \sffamily\bfseries\color{navy} Components & \sffamily\bfseries\color{navy} Best accuracy & \sffamily\bfseries\color{navy} Note \\
@@ -371,9 +374,10 @@
     38 & 0.9990 & no gain past 32 \\
     \bottomrule
   \end{tabular}
-  \vspace{0.35cm}
+  \normalsize\renewcommand{\arraystretch}{1.3}
+  \vspace{0.12cm}
   \begin{warnbox}[Read with care]
-    The jump from 16 to 32 is big next to every other step here, and those runs came from the pipeline with the leakage fault. We kept 32 components, and we trust the rebuilt run on the next slides more than this table.
+    That jump is large next to every other step here, and those runs came from the leaky pipeline. We kept 32 and trust the rebuilt run more.
   \end{warnbox}
 \end{frame}
 
@@ -400,8 +404,8 @@
   \vspace{0.35cm}
   \begin{itemize}
     \item Precision 0.9998, recall 0.9996 at a 0.5 threshold
-    \item Confusion counts: normal called normal 14{,}581, normal flagged by mistake 11, intrusions missed 25
-    \item The balanced figures matter more than raw accuracy here, because a constant model already scores 0.803
+    \item Confusion counts: 14{,}581 normal correct, 11 false alarms, 25 missed
+    \item Balanced figures matter more than raw accuracy. A constant model scores 0.803
   \end{itemize}
 \end{frame}
 
