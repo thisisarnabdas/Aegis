@@ -1,0 +1,466 @@
+% Aegis slide deck. Build with: pdflatex slides.tex (twice)
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{libertine}
+\usepackage[scaled=0.9]{helvet}
+\usepackage{inconsolata}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[most]{tcolorbox}
+
+\definecolor{navy}{HTML}{12355B}
+\definecolor{navydeep}{HTML}{0B2440}
+\definecolor{tealdark}{HTML}{0E9594}
+\definecolor{teallight}{HTML}{E6F4F3}
+\definecolor{amber}{HTML}{EE964B}
+\definecolor{amberlight}{HTML}{FDF0E2}
+\definecolor{coral}{HTML}{E4572E}
+\definecolor{ink}{HTML}{243B53}
+\definecolor{softgrey}{HTML}{F2F5F8}
+\definecolor{midgrey}{HTML}{9AA5B1}
+
+\usetheme{Madrid}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{frametitle}{fg=white,bg=navy}
+\setbeamercolor{title}{fg=white}
+\setbeamercolor{author}{fg=tealdark}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip\begin{beamercolorbox}[wd=\paperwidth,ht=2.6ex,dp=1.1ex,leftskip=0.35cm,rightskip=0.35cm]{frametitle}
+    \usebeamerfont{frametitle}\insertframetitle\hfill{\footnotesize\insertframenumber\,/\,\inserttotalframenumber}
+  \end{beamercolorbox}%
+  \vspace{-1pt}{\color{tealdark}\rule{\paperwidth}{1.4pt}}%
+}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=3.1ex,dp=1.1ex,leftskip=0.35cm,rightskip=0.35cm]{author in head/foot}
+    {\scriptsize\color{midgrey} AEGIS on Network Intrusion Detection \hfill {\color{navy}\textbf{Arnab Das (19301029) and Avizit Sarkar (19201113), BRAC University}}}
+  \end{beamercolorbox}%
+}
+\renewcommand{\arraystretch}{1.3}
+\setlength{\parskip}{4pt}
+
+\newcommand{\shieldpic}[1][1cm]{%
+\begin{tikzpicture}[scale=#1/3.2cm]
+  \draw[line width=2.2pt,color=amber,fill=navydeep]
+    (0,2.3) -- (1.15,1.85) -- (1.15,0.55) .. controls (1.15,-0.55) and (0.55,-1.35) .. (0,-1.75)
+    .. controls (-0.55,-1.35) and (-1.15,-0.55) .. (-1.15,0.55) -- (-1.15,1.85) -- cycle;
+  \draw[line width=4pt,color=tealdark,line cap=round,line join=round]
+    (-0.58,0.45) -- (-0.16,-0.05) -- (0.62,0.95);
+\end{tikzpicture}}
+
+\newtcolorbox{statcard}[1]{colback=white,colframe=navy!25,boxrule=0.8pt,arc=4pt,left=5pt,right=5pt,top=4pt,bottom=4pt,halign=center,title={\sffamily\footnotesize\bfseries #1},fonttitle=\sffamily\footnotesize\bfseries,coltitle=white,colbacktitle=navy}
+\newtcolorbox{pointbox}[1][]{colback=teallight,colframe=tealdark,boxrule=0pt,leftrule=3pt,arc=2pt,left=7pt,right=7pt,top=5pt,bottom=5pt,title={\sffamily\bfseries #1},fonttitle=\sffamily\bfseries}
+\newtcolorbox{warnbox}[1][]{colback=amberlight,colframe=amber,boxrule=0pt,leftrule=3pt,arc=2pt,left=7pt,right=7pt,top=5pt,bottom=5pt,title={\sffamily\bfseries #1},fonttitle=\sffamily\bfseries}
+
+\begin{document}
+
+% ========== 1 Title ==========
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[navydeep] (current page.south west) rectangle (current page.north east);
+  \fill[tealdark] ([yshift=-1.15cm]current page.north west) rectangle ([yshift=-1.26cm]current page.north east);
+  \fill[amber] ([yshift=-1.26cm]current page.north west) rectangle ([yshift=-1.33cm]current page.north east);
+  \fill[navy] ([yshift=1.5cm]current page.south west) rectangle (current page.south east);
+\end{tikzpicture}
+\vspace*{0.4cm}
+\begin{center}
+  {\shieldpic[1.7cm]}\\[0.35cm]
+  {\sffamily\color{amber}\small BRAC UNIVERSITY \quad CSE496 PROJECT}\\[0.4cm]
+  {\sffamily\bfseries\color{white}\fontsize{30}{34}\selectfont Aegis}\\[0.15cm]
+  {\sffamily\color{white}\LARGE Network Intrusion Detection with a Neural Network}\\[0.3cm]
+  {\sffamily\color{tealdark} Normal traffic or intrusion, one connection at a time}\\[0.65cm]
+  {\sffamily\color{white} \textbf{Arnab Das} \textcolor{midgrey}{|} ID 19301029 \qquad \textbf{Avizit Sarkar} \textcolor{midgrey}{|} ID 19201113}
+\end{center}
+\vfill
+\begin{center}
+  \begin{tikzpicture}
+    \node[fill=tealdark,rounded corners=3pt,inner sep=5pt,text=white,font=\sffamily\footnotesize\bfseries] at (-4.9,0) {494{,}021 rows};
+    \node[fill=amber,rounded corners=3pt,inner sep=5pt,text=white,font=\sffamily\footnotesize\bfseries] at (-2.1,0) {41 features};
+    \node[fill=white,rounded corners=3pt,inner sep=5pt,text=navy,font=\sffamily\footnotesize\bfseries] at (0.35,0) {23 labels to 2};
+    \node[fill=coral,rounded corners=3pt,inner sep=5pt,text=white,font=\sffamily\footnotesize\bfseries] at (3.2,0) {Accuracy 0.9995};
+  \end{tikzpicture}
+\end{center}
+\vspace*{0.25cm}
+\end{frame}
+}
+
+% ========== 2 Why ==========
+\begin{frame}{Why a learned detector?}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{tcolorbox}[colback=white,colframe=coral,boxrule=0.9pt,arc=3pt,title={\sffamily\bfseries Signature based IDS},colbacktitle=coral]
+        \begin{itemize}
+          \item Works fast on attacks somebody has already described
+          \item Blind to variants nobody has written a rule for
+          \item Rule libraries grow slowly and cost real effort to maintain
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{tcolorbox}[colback=white,colframe=tealdark,boxrule=0.9pt,arc=3pt,title={\sffamily\bfseries What Aegis does instead},colbacktitle=tealdark]
+        \begin{itemize}
+          \item Learns regularities from labelled connections
+          \item Catches attack shapes that resemble the training ones
+          \item Gives a probability, not a reason. That is a real cost
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+  \vspace{0.35cm}
+  \begin{pointbox}[Our aim in one line]
+    One connection in, one verdict out: normal, or intrusion. Fast to train, honest about its mistakes.
+  \end{pointbox}
+\end{frame}
+
+% ========== 3 Dataset at a glance ==========
+\begin{frame}{The dataset at a glance}
+  \begin{columns}[T]
+    \begin{column}{0.24\textwidth}
+      \begin{statcard}{Connections}\LARGE\bfseries\color{navy}494{,}021\\[2pt]\footnotesize 10 percent KDD Cup 1999 file
+      \end{statcard}
+    \end{column}
+    \begin{column}{0.24\textwidth}
+      \begin{statcard}{Features}\LARGE\bfseries\color{navy}41\\[2pt]\footnotesize plus one label column
+      \end{statcard}
+    \end{column}
+    \begin{column}{0.24\textwidth}
+      \begin{statcard}{Labels}\LARGE\bfseries\color{navy}23\\[2pt]\footnotesize normal plus 22 attack types
+      \end{statcard}
+    \end{column}
+    \begin{column}{0.24\textwidth}
+      \begin{statcard}{Intrusion share}\LARGE\bfseries\color{coral}80.3\%\\[2pt]\footnotesize a constant model already scores this
+      \end{statcard}
+    \end{column}
+  \end{columns}
+  \vspace{0.4cm}
+  \begin{itemize}
+    \item Each row is one connection: duration, protocol, service, bytes, error rates, host window statistics
+    \item Features fall into four groups: basic, content, traffic over two seconds, traffic to a host over a longer window
+    \item We collapse the 22 attack labels into one intrusion class. Spy occurs twice in the file, perl three times. A 23 way classifier has nothing to learn from rows like that
+  \end{itemize}
+\end{frame}
+
+% ========== 4 Distribution ==========
+\begin{frame}{Where the rows actually are}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \centering
+      \begin{tikzpicture}
+      \begin{axis}[
+        xbar, width=\textwidth, height=4.9cm,
+        xmin=0, xmax=345,
+        axis lines=left,
+        xlabel={\small Connections, in thousands},
+        xticklabel style={font=\footnotesize},
+        yticklabel style={font=\footnotesize},
+        nodes near coords, nodes near coords style={font=\footnotesize,anchor=west,xshift=2pt},
+        point meta=explicit symbolic,
+        bar width=10pt, enlarge y limits=0.3,
+        grid=major, grid style={draw=midgrey!40},
+        ytick={0,1,2,3}, yticklabels={Other 20 attacks,Normal,Neptune,Smurf},
+      ]
+      \addplot[fill=navy,draw=navy] coordinates {(8.8,0) [8{,}752] (97.3,1) [97{,}278] (107.2,2) [107{,}201] (280.8,3) [280{,}790]};
+      \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{warnbox}[Read this before any accuracy]
+        Smurf and Neptune are 78.5 percent of the file. Shouting intrusion at everything already scores about 80 percent, so accuracy alone tells us very little here.
+      \end{warnbox}
+      \vspace{0.25cm}
+      \begin{itemize}
+        \item U2R attacks total 52 rows in the whole file
+        \item R2L attacks total 1{,}126 rows
+        \item The rare classes are where a detector earns or loses its keep
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ========== 5 Literature ==========
+\begin{frame}{What earlier work told us}
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \begin{statcard}{Shenfield, 2018}\small ANN separating benign files and traffic from malicious shellcode. Repeated 10 fold cross validation, about 98 percent accuracy, AUC near 0.98, false positives under 2 percent. We borrowed the habit of repeating runs instead of trusting one split.
+      \end{statcard}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{statcard}{Jingxin, 2004}\small ANN detector aimed at the false alarm problem of its era. Under 3 percent false alarms on known intrusions, under 13 percent on unknown ones. That is why we report false positives on their own.
+      \end{statcard}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{statcard}{MDPI survey, 2022}\small Review of ML based detectors, datasets and metrics. Its complaints became our limitations list: old benchmark data, heavy models, rare classes buried, encrypted traffic invisible.
+      \end{statcard}
+    \end{column}
+  \end{columns}
+  \vspace{0.35cm}
+  \begin{pointbox}[Pattern across the papers]
+    The architectures differ a lot. The preprocessing rarely does: encode, scale, shrink, train. The fights are always about evaluation.
+  \end{pointbox}
+\end{frame}
+
+% ========== 6 Attack families ==========
+\begin{frame}{Four attack families, very unequal sizes}
+  \centering
+  \rowcolors{2}{softgrey}{white}
+  \begin{tabularx}{0.94\textwidth}{@{}l X r r@{}}
+    \toprule
+    \sffamily\bfseries\color{navy} Family & \sffamily\bfseries\color{navy} Goal & \sffamily\bfseries\color{navy} Labels & \sffamily\bfseries\color{navy} Connections \\
+    \midrule
+    Normal & Ordinary traffic & 1 & 97{,}278 \\
+    DoS & Exhaust a service & 6 & 391{,}458 \\
+    Probe & Scan and map what is exposed & 4 & 4{,}107 \\
+    R2L & Get in from a remote machine & 8 & 1{,}126 \\
+    U2R & Escalate to root & 4 & 52 \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{0.4cm}
+  \begin{warnbox}[Honest note]
+    With 52 U2R rows split three ways, the model sees roughly 36 of them in training. Whatever it learns about privilege escalation from that is mostly luck, and our binary framing hides it rather than fixing it.
+  \end{warnbox}
+\end{frame}
+
+% ========== 7 Pipeline ==========
+\begin{frame}{Pipeline, with the split in the right place}
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+    node distance=5mm and 7mm,
+    box/.style={rectangle,rounded corners=3pt,draw=navy,thick,fill=white,align=center,font=\sffamily\small,inner sep=5pt,minimum height=11mm},
+    bigbox/.style={box,fill=navy,text=white},
+    arrow/.style={-{Stealth[length=2.2mm]},thick,color=tealdark},
+  ]
+  \node[bigbox] (raw) {Raw\\494{,}021 $\times$ 41};
+  \node[box,right=of raw] (split) {Stratified split\\70 / 15 / 15};
+  \node[box,right=of split] (prep) {Encode and scale\\fit on train only};
+  \node[box,right=of prep] (pca) {PCA\\32 components};
+  \node[bigbox,right=of pca] (ann) {Neural network\\normal or intrusion};
+  \draw[arrow] (raw) -- (split);
+  \draw[arrow] (split) -- (prep);
+  \draw[arrow] (prep) -- (pca);
+  \draw[arrow] (pca) -- (ann);
+  \end{tikzpicture}%
+  }
+  \vspace{0.35cm}
+  \begin{itemize}
+    \item The first notebook fitted the scaler and PCA on the full file before splitting. Test rows shaped the features they were later scored on
+    \item It also used the test set for early stopping. A test set that guides training is not a test set anymore
+    \item The rebuilt pipeline locks the test rows away until the final evaluation
+  \end{itemize}
+\end{frame}
+
+% ========== 8 Preprocessing ==========
+\begin{frame}{Preprocessing choices}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{tcolorbox}[colback=white,colframe=navy,boxrule=0.9pt,arc=3pt,title={\sffamily\bfseries Encoding},colbacktitle=navy]
+        \begin{itemize}
+          \item Three text fields: protocol (3 values), service (66), flag (11)
+          \item One-hot encoding gives 80 columns
+          \item Old version label encoded service into integers 0 to 65, which invented an ordering between services that does not exist
+          \item Unseen categories now become all-zero rows instead of a crash
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{tcolorbox}[colback=white,colframe=tealdark,boxrule=0.9pt,arc=3pt,title={\sffamily\bfseries Scaling and PCA},colbacktitle=tealdark]
+        \begin{itemize}
+          \item Numeric fields standardised with training statistics only
+          \item Two all-zero columns dropped: num\_outbound\_cmds, is\_host\_login
+          \item 116 encoded features shrink to 32 principal components
+          \item Old notebook asked PCA for 38 components out of 38 features. A rotation, not a reduction
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ========== 9 Model ==========
+\begin{frame}{Model architecture}
+  \centering
+  \begin{tikzpicture}[
+    node distance=5mm and 10mm,
+    layer/.style={rectangle,rounded corners=3pt,draw=navy,thick,fill=white,align=center,font=\sffamily\small,inner sep=6pt,minimum width=2.15cm,minimum height=10mm},
+    bigbox/.style={layer,fill=navy,text=white},
+    outbox/.style={layer,fill=coral,text=white,draw=coral},
+    arrow/.style={-{Stealth[length=2.2mm]},thick,color=tealdark},
+  ]
+  \node[bigbox] (inp) {Input\\32};
+  \node[layer,right=of inp] (h1) {128 units\\ReLU};
+  \node[layer,right=of h1] (h2) {64 units\\ReLU};
+  \node[layer,right=of h2] (h3) {32 units\\ReLU};
+  \node[outbox,right=of h3] (out) {Output\\1, sigmoid};
+  \draw[arrow] (inp) -- (h1);
+  \draw[arrow] (h1) -- (h2);
+  \draw[arrow] (h2) -- (h3);
+  \draw[arrow] (h3) -- (out);
+  \end{tikzpicture}
+  \vspace{0.3cm}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{statcard}{Parameters}\LARGE\bfseries\color{navy}14{,}593\\[2pt]\footnotesize trains in minutes on a laptop
+      \end{statcard}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{statcard}{Loss and optimiser}\small\bfseries\color{navy}Binary crossentropy, Adam\\[2pt]\footnotesize learning rate 0.001, batch 128
+      \end{statcard}
+    \end{column}
+  \end{columns}
+  \vspace{0.3cm}
+  \begin{pointbox}[Removed layer]
+    The first model had a five unit softmax layer before the output. Softmax forces those units to sum to one and throws signal away on a binary task. Gone.
+  \end{pointbox}
+\end{frame}
+
+% ========== 10 Split sweep ==========
+\begin{frame}{Experiment 1: how much test data is enough?}
+  \centering
+  \begin{tikzpicture}
+  \begin{axis}[
+    width=0.92\textwidth, height=5.4cm,
+    xlabel={Share held out for testing},
+    ylabel={Test accuracy},
+    xmin=0.1, xmax=1.0, ymin=0.986, ymax=0.996,
+    xtick={0.15,0.35,0.55,0.75,0.95},
+    ytick={0.988,0.990,0.992,0.994,0.996},
+    grid=major, grid style={draw=midgrey!40},
+    tick label style={font=\footnotesize},
+    label style={font=\footnotesize\sffamily},
+    thick,
+  ]
+  \addplot[color=tealdark,mark=*,mark size=2.4pt,line width=1.4pt] coordinates {
+    (0.15,0.9912) (0.25,0.9922) (0.35,0.9937) (0.45,0.9932) (0.55,0.9917)
+    (0.65,0.9909) (0.75,0.9903) (0.85,0.9887) (0.95,0.9893)
+  };
+  \node[font=\sffamily\footnotesize,color=navy,anchor=west] at (axis cs:0.37,0.9942) {best: 0.9937 (35\% holdout)};
+  \end{axis}
+  \end{tikzpicture}
+  \vspace{0.15cm}
+  \begin{itemize}
+    \item Accuracy moved by under half a point while training data shrank from 85 percent of the file to 5 percent
+    \item More rows are not the bottleneck. The remaining errors are the hard and noisy rows
+    \item Earlier pipeline, from the experiment log in \texttt{results/}
+  \end{itemize}
+\end{frame}
+
+% ========== 11 PCA sweep ==========
+\begin{frame}{Experiment 2: principal components}
+  \centering
+  \rowcolors{2}{softgrey}{white}
+  \begin{tabular}{@{}r r l@{}}
+    \toprule
+    \sffamily\bfseries\color{navy} Components & \sffamily\bfseries\color{navy} Best accuracy & \sffamily\bfseries\color{navy} Note \\
+    \midrule
+    3 & 0.9937 & \\
+    6 & 0.9938 & flat region \\
+    10 & 0.9938 & \\
+    12 & 0.9941 & \\
+    16 & 0.9945 & \\
+    \textbf{32} & \textbf{0.9991} & \textcolor{tealdark}{\textbf{chosen}} \\
+    38 & 0.9990 & no gain past 32 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.35cm}
+  \begin{warnbox}[Read with care]
+    The jump from 16 to 32 is big next to every other step here, and those runs came from the pipeline with the leakage fault. We kept 32 components, and we trust the rebuilt run on the next slides more than this table.
+  \end{warnbox}
+\end{frame}
+
+% ========== 12 Final results ==========
+\begin{frame}{Final results on a locked test set}
+  \begin{columns}[T]
+    \begin{column}{0.24\textwidth}
+      \begin{statcard}{Accuracy}\LARGE\bfseries\color{navy}0.9995
+      \end{statcard}
+    \end{column}
+    \begin{column}{0.24\textwidth}
+      \begin{statcard}{Balanced accuracy}\LARGE\bfseries\color{navy}0.9994
+      \end{statcard}
+    \end{column}
+    \begin{column}{0.24\textwidth}
+      \begin{statcard}{F1 score}\LARGE\bfseries\color{navy}0.9997
+      \end{statcard}
+    \end{column}
+    \begin{column}{0.24\textwidth}
+      \begin{statcard}{ROC AUC}\LARGE\bfseries\color{navy}0.99999
+      \end{statcard}
+    \end{column}
+  \end{columns}
+  \vspace{0.35cm}
+  \begin{itemize}
+    \item Precision 0.9998, recall 0.9996 at a 0.5 threshold
+    \item Confusion counts: normal called normal 14{,}581, normal flagged by mistake 11, intrusions missed 25
+    \item The balanced figures matter more than raw accuracy here, because a constant model already scores 0.803
+  \end{itemize}
+\end{frame}
+
+% ========== 13 Curves ==========
+\begin{frame}{Training curves}
+  \centering
+  \includegraphics[width=0.80\textwidth]{figures/training_history.pdf}
+  \vspace{0.15cm}
+  \begin{itemize}
+    \item Early stopping ended training at epoch 24 and restored the best validation weights
+    \item Validation tracks training closely, so no wide overfitting gap here
+  \end{itemize}
+\end{frame}
+
+% ========== 14 Bugs ==========
+\begin{frame}{Mistakes we found in our own first version}
+  \begin{enumerate}
+    \item Scaler and PCA fitted on the full file before splitting, so test rows leaked into training features
+    \item Test set used as validation data for early stopping
+    \item \texttt{np.argmin} on a single sigmoid output returned 0 for every row. All printed predictions were normal
+    \item A softmax layer in the middle of a binary network, throwing signal away
+    \item PCA asked for 38 components out of 38 features. Nothing was reduced
+    \item The download link now returns 403. The loader falls back to the scikit-learn figshare mirror
+  \end{enumerate}
+  \vspace{0.2cm}
+  \begin{pointbox}[Why this slide exists]
+    None of these crashed anything. That is how they survived. Silent faults are worse than loud ones.
+  \end{pointbox}
+\end{frame}
+
+% ========== 15 Limitations ==========
+\begin{frame}{Honest limitations}
+  \begin{itemize}
+    \item KDD Cup 1999 traffic was simulated in 1998. Encrypted payloads, modern protocols and current attack tooling are simply not in it
+    \item 80 percent of rows are attacks. Real networks are the other way around, so the false alarm bill will look very different live
+    \item Rare families (U2R: 52 rows) cannot be learned from this file whatever the architecture
+    \item The model gives a probability with no explanation. An operator getting an alarm wants to know why
+    \item Aegis scores files, connection by connection. Live deployment needs line rate feature extraction and threshold tuning against real costs
+  \end{itemize}
+\end{frame}
+
+% ========== 16 Future + thanks ==========
+\begin{frame}{Where we would take it next}
+  \begin{enumerate}
+    \item Retrain on NSL-KDD, then CIC-IDS2017, and see how much accuracy survives a dataset change
+    \item Report detection rates per attack family, not one binary score
+    \item Ensemble the network with a tree based model for the spiky rare rows
+    \item Add explanations mapped back to the 41 named features
+    \item Run it on a live tap for a week and count false alarms per hour. That is the number an operator feels
+  \end{enumerate}
+  \vspace{0.35cm}
+  \begin{center}
+    {\sffamily\bfseries\color{navy}\Large Thank you}\\[0.25cm]
+    {\small Code and LaTeX sources: this repository \quad\textbullet\quad Arnab Das, arnab.das@g.bracu.ac.bd \quad\textbullet\quad Avizit Sarkar, avizit.sarkar@g.bracu.ac.bd}
+  \end{center}
+\end{frame}
+
+\end{document}
+
+
+
+

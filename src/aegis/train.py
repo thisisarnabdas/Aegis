@@ -1,0 +1,150 @@
+"""Train Aegis and evaluate it on a held-out test set.
+
+    python -m aegis.train --data data/kddcup.data_10_percent.gz
+
+Running from the repo root needs the src folder on the path, or install
+the project in editable mode:
+
+    pip install -e .
+    python -m aegis.train
+
+Outputs land in results/ (metrics.json and model.keras) and the figures
+folder (training curves, confusion matrix, label distribution).
+"""
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+from sklearn.metrics import (
+    accuracy_score, balanced_accuracy_score, confusion_matrix,
+    f1_score, precision_score, recall_score, roc_auc_score,
+)
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from aegis.data import FEATURES, binary_target, group_counts, label_counts, load_dataset
+from aegis.model import build_model, class_weights, predict_labels
+from aegis.plots import plot_confusion, plot_history, plot_label_counts
+from aegis.preprocess import build_preprocessor, split_data
+
+
+def evaluate(model, X_test, y_test, threshold=0.5):
+    """Full metric set on the test rows. Threshold is 0.5 unless told otherwise."""
+    proba = model.predict(X_test, verbose=0).reshape(-1)
+    pred = predict_labels(proba, threshold)
+    cm = confusion_matrix(y_test, pred).tolist()
+    return proba, {
+        "accuracy": accuracy_score(y_test, pred),
+        "balanced_accuracy": balanced_accuracy_score(y_test, pred),
+        "precision": precision_score(y_test, pred, zero_division=0),
+        "recall": recall_score(y_test, pred, zero_division=0),
+        "f1": f1_score(y_test, pred, zero_division=0),
+        "roc_auc": roc_auc_score(y_test, proba),
+        "confusion_matrix": cm,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", default=None, help="path to kddcup.data_10_percent.gz")
+    parser.add_argument("--components", type=int, default=32, help="PCA components, 0 turns PCA off")
+    parser.add_argument("--epochs", type=int, default=50)
+    parser.add_argument("--batch-size", type=int, default=128)
+    parser.add_argument("--learning-rate", type=float, default=0.001)
+    parser.add_argument("--hidden", default="128,64,32", help="hidden layer sizes, comma separated")
+    parser.add_argument("--val-size", type=float, default=0.15)
+    parser.add_argument("--test-size", type=float, default=0.15)
+    parser.add_argument("--threshold", type=float, default=0.5)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--max-rows", type=int, default=None, help="cap rows, handy for a quick smoke run")
+    parser.add_argument("--no-class-weight", action="store_true")
+    parser.add_argument("--output-dir", default="results")
+    parser.add_argument("--figures-dir", default="docs/figures")
+    args = parser.parse_args()
+
+    import tensorflow as tf
+
+    started = time.time()
+    frame = load_dataset(args.data)
+    if args.max_rows:
+        frame = frame.sample(args.max_rows, random_state=args.seed).reset_index(drop=True)
+    y = binary_target(frame)
+    X = frame[FEATURES]
+
+    print(f"rows: {len(frame)}, intrusion share: {y.mean():.1%}")
+    print("attack families:", group_counts(frame))
+
+    (X_train, y_train), (X_val, y_val), (X_test, y_test) = split_data(
+        X, y, seed=args.seed, val_size=args.val_size, test_size=args.test_size
+    )
+    print(f"train {len(X_train)}, validation {len(X_val)}, test {len(X_test)}")
+
+    # Fit everything that learns from data on the training rows only.
+    prep = build_preprocessor(n_components=args.components, seed=args.seed)
+    X_train_p = np.asarray(prep.fit_transform(X_train), dtype="float32")
+    X_val_p = np.asarray(prep.transform(X_val), dtype="float32")
+    X_test_p = np.asarray(prep.transform(X_test), dtype="float32")
+    print(f"feature width after preprocessing: {X_train_p.shape[1]}")
+
+    hidden = tuple(int(x) for x in args.hidden.split(",") if x.strip())
+    model = build_model(X_train_p.shape[1], hidden=hidden,
+                        learning_rate=args.learning_rate, seed=args.seed)
+    model.summary()
+
+    weights = None if args.no_class_weight else class_weights(y_train)
+    callbacks = [
+        tf.keras.callbacks.EarlyStopping(
+            monitor="val_loss", patience=5, restore_best_weights=True, verbose=1
+        ),
+        tf.keras.callbacks.ReduceLROnPlateau(
+            monitor="val_loss", factor=0.5, patience=3, min_lr=1e-5, verbose=1
+        ),
+    ]
+    history = model.fit(
+        X_train_p, np.asarray(y_train), validation_data=(X_val_p, np.asarray(y_val)),
+        batch_size=args.batch_size, epochs=args.epochs,
+        class_weight=weights, callbacks=callbacks, verbose=2,
+    )
+
+    _, metrics = evaluate(model, X_test_p, y_test, threshold=args.threshold)
+    cm = np.array(metrics["confusion_matrix"])
+    print("\ntest metrics")
+    for key in ["accuracy", "balanced_accuracy", "precision", "recall", "f1", "roc_auc"]:
+        print(f"  {key:18s} {metrics[key]:.4f}")
+    print("confusion matrix [normal, intrusion] rows are the true labels:")
+    print(cm)
+
+    figures = Path(args.figures_dir)
+    plot_history(history, figures / "training_history.pdf")
+    plot_history(history, figures / "training_history.png")
+    plot_confusion(cm, figures / "confusion_matrix.pdf")
+    plot_confusion(cm, figures / "confusion_matrix.png")
+    plot_label_counts(label_counts(frame), figures / "label_distribution.pdf")
+    plot_label_counts(label_counts(frame), figures / "label_distribution.png")
+
+    out = Path(args.output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    model.save(out / "model.keras")
+    summary = {
+        "config": vars(args),
+        "rows": int(len(frame)),
+        "intrusion_share": float(y.mean()),
+        "group_counts": group_counts(frame),
+        "label_counts": {k: int(v) for k, v in label_counts(frame).items()},
+        "split_sizes": {"train": int(len(X_train)), "validation": int(len(X_val)), "test": int(len(X_test))},
+        "feature_width": int(X_train_p.shape[1]),
+        "epochs_run": len(history.history["loss"]),
+        "metrics": metrics,
+        "train_seconds": round(time.time() - started, 1),
+    }
+    (out / "metrics.json").write_text(json.dumps(summary, indent=2))
+    print(f"\nwrote {out / 'metrics.json'} and {out / 'model.keras'}")
+    return summary
+
+
+if __name__ == "__main__":
+    main()

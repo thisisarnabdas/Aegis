@@ -1,0 +1,561 @@
+% Aegis complete project report. Build with: pdflatex report.tex (twice, for the contents page)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{libertine}
+\usepackage[scaled=0.9]{helvet}
+\usepackage{inconsolata}
+\usepackage[a4paper,top=2.3cm,bottom=2.3cm,left=2.1cm,right=2.1cm,headheight=15pt]{geometry}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks=true,linkcolor=navy,citecolor=tealdark,urlcolor=tealdark]{hyperref}
+
+\definecolor{navy}{HTML}{12355B}
+\definecolor{navydeep}{HTML}{0B2440}
+\definecolor{tealdark}{HTML}{0E9594}
+\definecolor{teallight}{HTML}{E6F4F3}
+\definecolor{amber}{HTML}{EE964B}
+\definecolor{amberlight}{HTML}{FDF0E2}
+\definecolor{coral}{HTML}{E4572E}
+\definecolor{ink}{HTML}{243B53}
+\definecolor{softgrey}{HTML}{F2F5F8}
+\definecolor{midgrey}{HTML}{9AA5B1}
+
+\captionsetup{font={small},labelfont={sf,bf,color=navy},margin=6pt}
+\lstset{basicstyle=\small\ttfamily,breaklines=true,frame=single,framerule=0.4pt,rulecolor=\color{midgrey},backgroundcolor=\color{softgrey},columns=fullflexible}
+
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.25}
+
+% ========== headings ==========
+\titleformat{\section}
+  {\normalfont\sffamily\Large\bfseries\color{navy}}
+  {\colorbox{navy}{\color{white}\strut\thesection}}
+  {0.7em}{}
+\titlespacing*{\section}{0pt}{18pt}{8pt}
+\titleformat{\subsection}
+  {\normalfont\sffamily\large\bfseries\color{tealdark}}
+  {\thesubsection}
+  {0.6em}{}
+\titlespacing*{\subsection}{0pt}{14pt}{5pt}
+\titleformat{\subsubsection}
+  {\normalfont\sffamily\normalsize\bfseries\color{ink}}
+  {\thesubsubsection}
+  {0.6em}{}
+
+% ========== header and footer ==========
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{navy}\textbf{AEGIS} \color{midgrey} on Network Intrusion Detection}
+\fancyhead[R]{\sffamily\small\color{midgrey} CSE496 Project Report}
+\fancyfoot[L]{\sffamily\footnotesize\color{midgrey} Arnab Das and Avizit Sarkar, BRAC University}
+\fancyfoot[R]{\sffamily\small\color{navy}\textbf{\thepage}}
+\renewcommand{\headrulewidth}{0.6pt}
+\renewcommand{\headrule}{\hbox to\textwidth{\color{tealdark}\leaders\hrule height \headrulewidth\hfill}}
+
+% ========== boxes ==========
+\newtcolorbox{keybox}[1][]{colback=teallight,colframe=tealdark,boxrule=0pt,leftrule=3pt,arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt,title={\sffamily\bfseries #1},fonttitle=\sffamily\bfseries}
+\newtcolorbox{warnbox}[1][]{colback=amberlight,colframe=amber,boxrule=0pt,leftrule=3pt,arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt,title={\sffamily\bfseries #1},fonttitle=\sffamily\bfseries}
+\newtcolorbox{statcard}[1]{colback=white,colframe=navy!25,boxrule=0.8pt,arc=4pt,left=6pt,right=6pt,top=5pt,bottom=5pt,halign=center,title={\sffamily\footnotesize\bfseries #1},fonttitle=\sffamily\footnotesize\bfseries,coltitle=white,colbacktitle=navy}
+
+\newcommand{\goodword}[1]{\textcolor{tealdark}{\textbf{#1}}}
+\newcommand{\badword}[1]{\textcolor{coral}{\textbf{#1}}}
+
+% ========== a small shield drawn in TikZ, used on the cover ==========
+\newcommand{\shieldpic}[1][3.2cm]{%
+\begin{tikzpicture}[scale=#1/3.2cm]
+  \draw[line width=2.2pt,color=amber,fill=navydeep]
+    (0,2.3) -- (1.15,1.85) -- (1.15,0.55) .. controls (1.15,-0.55) and (0.55,-1.35) .. (0,-1.75)
+    .. controls (-0.55,-1.35) and (-1.15,-0.55) .. (-1.15,0.55) -- (-1.15,1.85) -- cycle;
+  \draw[line width=4pt,color=tealdark,line cap=round,line join=round]
+    (-0.58,0.45) -- (-0.16,-0.05) -- (0.62,0.95);
+  \foreach \y/\c in {1.55/tealdark,1.32/amber,1.09/tealdark} {
+    \fill[\c] (-0.82,\y) rectangle (0.82,\y+0.09);
+  }
+\end{tikzpicture}}
+
+\begin{document}
+
+% ================= COVER =================
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[navydeep] (current page.south west) rectangle (current page.north east);
+  \fill[tealdark] ([yshift=-1.55cm]current page.north west) rectangle ([yshift=-1.68cm]current page.north east);
+  \fill[amber] ([yshift=-1.68cm]current page.north west) rectangle ([yshift=-1.76cm]current page.north east);
+  \fill[navy] ([yshift=2.2cm]current page.south west) rectangle (current page.south east);
+\end{tikzpicture}
+
+\vspace*{2.6cm}
+\begin{center}
+  {\shieldpic[3.4cm]}\\[0.9cm]
+  {\sffamily\color{white}\fontsize{13}{15}\selectfont BRAC UNIVERSITY \quad\textcolor{amber}{\textbullet}\quad COMPUTER SCIENCE AND ENGINEERING}\\[0.5cm]
+  {\sffamily\color{white}\fontsize{15}{18}\selectfont\bfseries CSE496 PROJECT REPORT}\\[1.1cm]
+  {\sffamily\bfseries\color{white}\fontsize{30}{36}\selectfont Aegis: Network Intrusion\\[4pt] Detection with a Neural Network}\\[0.7cm]
+  {\sffamily\color{tealdark}\fontsize{14}{18}\selectfont Training a small artificial neural network on the KDD Cup 1999 data}\\
+  {\sffamily\color{tealdark}\fontsize{14}{18}\selectfont to tell ordinary traffic from intrusions}\\[1.4cm]
+  {\sffamily\color{white}\large Arnab Das \quad\textcolor{midgrey}{|}\quad ID 19301029 \qquad Avizit Sarkar \quad\textcolor{midgrey}{|}\quad ID 19201113}\\[0.35cm]
+  {\sffamily\color{midgrey} arnab.das@g.bracu.ac.bd \qquad\qquad avizit.sarkar@g.bracu.ac.bd}
+\end{center}
+
+\vfill
+\begin{center}
+  \begin{tikzpicture}
+    \node[fill=tealdark,rounded corners=4pt,inner sep=6pt,text=white,font=\sffamily\small\bfseries] at (-5.3,0) {494{,}021 rows};
+    \node[fill=amber,rounded corners=4pt,inner sep=6pt,text=white,font=\sffamily\small\bfseries] at (-2.3,0) {41 features};
+    \node[fill=white,rounded corners=4pt,inner sep=6pt,text=navy,font=\sffamily\small\bfseries] at (0.35,0) {32 components};
+    \node[fill=coral,rounded corners=4pt,inner sep=6pt,text=white,font=\sffamily\small\bfseries] at (3.55,0) {Normal vs attack};
+  \end{tikzpicture}
+\end{center}
+\vspace*{1.1cm}
+\clearpage
+
+% ================= ABSTRACT AND CONTENTS =================
+\begin{tcolorbox}[colback=softgrey,colframe=navy,boxrule=1pt,arc=3pt,title={\sffamily\bfseries Abstract},fonttitle=\sffamily\bfseries,coltitle=white,colbacktitle=navy,fontupper=\small]
+We built \textbf{Aegis}, a small artificial neural network that reads one network connection at a time and answers a single question: does this look normal, or does it look like an intrusion? The model learns from the 10 percent slice of the KDD Cup 1999 data, which holds 494{,}021 connections described by 41 features. Twenty-two of the labels are attack types and one is normal traffic, so the task is binary even though the file underneath it is not.
+
+Getting the model to train was the easy part. Most of the work went into cleaning the data up, putting the categorical fields into a form a network can use, shrinking 120 encoded columns down to 32 principal components, and then being honest about how we measured the result. The data is lopsided. Smurf and Neptune denial of service attacks make up over three quarters of the file, while a few attack kinds appear fewer than ten times. Accuracy alone hides that, so we report precision, recall, F1 and the confusion matrix as well.
+
+This report covers the dataset, the papers we read before writing code, the rebuilt training pipeline and what it found on a test set the model never saw during training. It also lists the mistakes we found in our first version and fixed, because a few of them mattered more than the headline accuracy ever did.
+\end{tcolorbox}
+
+\vspace{0.4cm}
+{\sffamily\large\bfseries\color{navy} Contents}\\[2pt]
+{\color{tealdark}\hrule height 1pt}
+{\small
+\setlength{\parskip}{0.5pt}
+\tableofcontents}
+
+\clearpage
+\section{Introduction}
+
+Every network of any size gets poked at constantly. Most of those pokes are harmless scans or misconfigured scripts, and a few are the start of something real. An intrusion detection system, or IDS, sits on the traffic and tries to sort the second kind from the first kind early enough that somebody can do something about it.
+
+The classic way to build one is a list of signatures. You write down what a known bad pattern looks like, and the system flags anything that matches. That works well for attacks somebody has already seen and described. It does nothing at all for a variant nobody has written a signature for yet, and writing signatures by hand gets slow once the pattern library grows.
+
+We took the other route. A neural network does not need the attack spelled out in advance. It learns regularities from labelled examples, and if the training data is decent it can pick up attack shapes it was never explicitly taught to look for. That is the bet behind this project, and it is also where the caveats live. The network only knows what the data shows it, it gives a probability rather than a reason, and it needs retraining when traffic changes character.
+
+Our objectives for the project were plain ones:
+
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item prepare the KDD Cup 1999 data so a neural network can train on it without choking on text fields or wildly different scales;
+  \item design a small network that is fast enough to train on a laptop and still separates normal traffic from attacks;
+  \item run controlled experiments on the train and test split, the batch size and the number of principal components, instead of guessing;
+  \item evaluate the final model on data it never trained on, with more than one metric; and
+  \item write down what the model gets wrong, not just what it gets right.
+\end{enumerate}
+
+Aegis today answers one question per connection, normal or intrusion. It does not name the attack type, and it does not watch live traffic yet. Both of those are listed as future work in Section 7, along with the reasons we did not attempt them this semester.
+
+\section{Background}
+
+\subsection{What an IDS is looking at}
+
+Traffic features in datasets like this one fall into four groups, and KDD Cup 1999 uses exactly that split. Basic features describe a single connection on their own, things like duration and bytes sent. Content features look inside the payload, for example whether a login attempt failed or a root shell was obtained. Traffic features are computed over a short window, such as how often the same service was contacted in the last two seconds. Host based features do the same over a longer window against a destination host. An attack usually disturbs several of these at once, which is why a learned model can help. No single feature tells the whole story, but the combination often does.
+
+\subsection{The KDD Cup 1999 data}
+
+The data comes from the Third International Knowledge Discovery and Data Mining Tools Competition, held with KDD-99. The organisers simulated a military network over nine weeks in 1998, captured the traffic, and extracted 41 features per connection together with a label. We use the 10 percent training file because the full set is close to five million rows and would have slowed every experiment loop down for little gain.
+
+The labels divide into normal traffic and four attack families. Denial of service attacks try to exhaust a service so legitimate users cannot reach it. User to root attacks start as an ordinary account and escalate to administrator rights. Remote to local attacks get in from outside without a local account at all. Probing attacks are reconnaissance, scanning a host or a range of hosts to see what answers.
+
+\begin{warnbox}[Read the distribution before the accuracy]
+Two DoS attacks, smurf and Neptune, account for 387{,}991 of the 494{,}021 rows. That is 78.5 percent of the file before you count anything else. A model that only ever shouted intrusion would already score about 80 percent accuracy. We kept that number in mind every time a result looked too good.
+\end{warnbox}
+
+\subsection{What we read before building}
+
+Three pieces of earlier work shaped our choices, and the limitations section of the survey in particular kept us honest.
+
+\textbf{Shenfield (2018)} trained an ANN to separate benign files and traffic from malicious shellcode, then checked it with repeated 10 fold cross validation. The reported figures were about 98 percent accuracy, an AUC near 0.98 and a false positive rate under 2 percent. The study mattered to us less for the numbers than for the method: cross validation across repeated runs, so one lucky split could not carry the conclusion.
+
+\textbf{Jingxin (2004)} built an ANN based detector aimed squarely at the false alarm problem. Pattern matched systems of that era flagged too much benign traffic, which trains operators to ignore the alerts. The reported false alarm rates, under 3 percent for known intrusions and under 13 percent for unknown ones, were the reason we track false positives separately in our own results rather than folding them into a single accuracy figure.
+
+\textbf{A study of network intrusion detection systems using artificial intelligence and machine learning} (Applied Sciences, 2022) surveys recent ML based detectors, their datasets and their evaluation metrics. Its complaints list reads like a checklist for our own limitations chapter. Most published detectors are tested on old benchmark data rather than live networks, deep models tend to be heavy, and rare attack classes get buried by the common ones. Encrypted traffic is a further blind spot, since payload features simply are not visible there.
+
+We also looked through a couple of open source detector projects on GitHub to see how other students and hobbyists structured the preprocessing. The shared pattern was encoding, scaling, then a compact network. Where we differ is mostly in how carefully the split is handled, which Section 6 describes.
+
+\section{Data}
+
+\subsection{Shape of the file}
+
+The 10 percent file holds \goodword{494{,}021} connections. Each row has \goodword{41 features} and one label, so 42 columns in total. There are \goodword{23 distinct labels}: normal plus 22 attack types. We collapse the 22 attack labels into a single intrusion class because several of them occur so rarely that a 23 way classifier would have almost nothing to learn from. Spy occurs twice in the whole file. Perl occurs three times. No architecture fixes a training set of two.
+
+Figure~\ref{fig:labels} shows where the rows actually are. The long tail is the story of this dataset in one picture.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar, width=0.94\textwidth, height=4.6cm,
+  xmin=0, xmax=345,
+  axis lines=left,
+  xlabel={Connections, in thousands},
+  xticklabel style={font=\small},
+  yticklabel style={font=\small},
+  nodes near coords,
+  nodes near coords style={font=\small,anchor=west,xshift=2pt},
+  point meta=explicit symbolic,
+  bar width=11pt,
+  enlarge y limits=0.28,
+  grid=major, grid style={draw=midgrey!40},
+  ytick={0,1,2,3},
+  yticklabels={Other 20 attacks,Normal,Neptune,Smurf},
+]
+\addplot[fill=navy,draw=navy] coordinates {(8.8,0) [8{,}752 (1.8\%)] (97.3,1) [97{,}278 (19.7\%)] (107.2,2) [107{,}201 (21.7\%)] (280.8,3) [280{,}790 (56.8\%)]};
+\end{axis}
+\end{tikzpicture}
+\caption{Label distribution after collapsing the 22 attack types. Every remaining attack type except smurf and Neptune together fits in the bottom bar.}
+\label{fig:labels}
+\end{figure}
+
+\subsection{Attack families}
+
+Table~\ref{tab:families} groups the labels the way the competition task description does. DoS dominates so completely that U2R, with 52 rows in total, is close to a rounding error. Any per family claim about U2R detection from this file should be treated with suspicion, ours included.
+
+\begin{table}[H]
+\centering
+\rowcolors{2}{softgrey}{white}
+\begin{tabularx}{\textwidth}{@{}l X r r@{}}
+\toprule
+\sffamily\bfseries\color{navy} Family & \sffamily\bfseries\color{navy} What the attacker is trying to do & \sffamily\bfseries\color{navy} Labels & \sffamily\bfseries\color{navy} Connections \\
+\midrule
+Normal & Ordinary traffic, no attack in progress & 1 & 97{,}278 \\
+DoS & Exhaust a service so nobody else can use it & 6 & 391{,}458 \\
+Probe & Scan hosts and ports to map what is exposed & 4 & 4{,}107 \\
+R2L & Get local access from a remote machine & 8 & 1{,}126 \\
+U2R & Escalate a local account to root & 4 & 52 \\
+\midrule
+Total & & 23 & 494{,}021 \\
+\bottomrule
+\end{tabularx}
+\caption{The 23 labels grouped by attack family, counted from the file itself.}
+\label{tab:families}
+\end{table}
+
+\subsection{Feature groups}
+
+Of the 41 features, three are text: \texttt{protocol\_type} with 3 values, \texttt{service} with 66, and \texttt{flag} with 11. The other 38 are numeric, and two of those, \texttt{num\_outbound\_cmds} and \texttt{is\_host\_login}, are zero on every single row. They carry no information and the preprocessor drops them.
+
+Scales vary wildly. \texttt{dst\_bytes} runs into the billions while the error rate features sit between 0 and 1. Feeding raw numbers like that into a network mostly teaches it to pay attention to whichever column happens to be biggest, which is not a learning strategy. Scaling is covered in the next section.
+
+\begin{keybox}[A note on the reduced file in the repo]
+The repository also contains \texttt{kddmodified.csv}, an early six column export from a first pass over the data. It keeps only a handful of fields and a recoded label, so the rebuilt pipeline does not read it. The full 41 feature file is what every number in this report comes from. It downloads on first run if it is not already in the \texttt{data} folder.
+\end{keybox}
+
+\section{Method}
+
+\subsection{Pipeline at a glance}
+
+Figure~\ref{fig:pipeline} is the whole system on one line. The part that changed most from our first version sits in the middle: splitting happens \emph{before} anything is fitted to the data.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=7mm and 9mm,
+  box/.style={rectangle,rounded corners=3pt,draw=navy,thick,fill=white,align=center,font=\sffamily\small,inner sep=6pt,minimum height=12mm},
+  bigbox/.style={box,fill=navy,text=white},
+  arrow/.style={-{Stealth[length=2.4mm]},thick,color=tealdark},
+]
+\node[bigbox] (raw) {Raw connections\\494{,}021 $\times$ 41};
+\node[box,right=of raw] (split) {Stratified split\\70 / 15 / 15};
+\node[box,right=of split] (prep) {Encode and scale\\fitted on train only};
+\node[box,right=of prep] (pca) {PCA\\32 components};
+\node[bigbox,right=of pca] (ann) {Neural network\\normal or intrusion};
+\draw[arrow] (raw) -- (split);
+\draw[arrow] (split) -- (prep);
+\draw[arrow] (prep) -- (pca);
+\draw[arrow] (pca) -- (ann);
+\node[below=3mm of split,font=\sffamily\footnotesize,color=coral,align=center] (note) {test rows stay locked\\away until the end};
+\draw[coral,dashed,thick] (split.south) -- (note.north);
+\end{tikzpicture}
+\caption{Preprocessing order in the rebuilt pipeline. Fitting the encoder, scaler or PCA on the full file before splitting leaks information from the test rows into training, which flatters the score.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Encoding and scaling}
+
+The three text columns are one-hot encoded, giving 3 plus 66 plus 11 equals 80 binary columns. Our first version label encoded them instead, turning \texttt{service} into integers 0 to 65. That quietly tells the network that service 40 is somehow next to service 41 and far from service 2, which is meaningless, and the network still has to spend capacity unlearning it. One-hot costs more columns and buys honesty.
+
+Numeric columns are median filled if anything is missing, constant columns are dropped, and the rest are standardised to zero mean and unit variance using statistics from the training rows only. We used MinMax scaling in the first notebook. Standardisation suits PCA better, since PCA is a variance driven method and wants its inputs on a common scale rather than squeezed into a unit box.
+
+After encoding and dropping the two constant columns the model sees 116 features. That is more than we wanted to hand a small network, which brings us to PCA.
+
+\subsection{Dimensionality reduction}
+
+Principal component analysis rotates the 116 features into uncorrelated components ordered by how much variance they capture, and we keep the first 32. Keeping components is a trade. Too few and real signal is thrown away with the noise. Too many and the network trains on near duplicate directions, slower and no smarter.
+
+Our earlier sweep, run with the first pipeline, found the score essentially flat from 3 components up to 16, then a jump at 32. Table~\ref{tab:pca} in Section 5 has the numbers. We kept 32 for the rebuilt model so the two sets of results stay comparable, and the code takes the count as a flag if anyone wants to rerun the sweep.
+
+One thing the first notebook got wrong here is worth stating plainly. It set PCA to 38 components after dropping three columns from 41, which means it rotated 38 features into 38 components. Nothing was reduced. The step looked right in a diagram and did nothing at all.
+
+\subsection{Split}
+
+Rows are divided 70 percent train, 15 percent validation and 15 percent test, stratified so each part carries the same normal to intrusion ratio as the full file. The random seed is fixed at 42, so anyone rerunning the script gets the same split and can check our numbers line by line.
+
+The validation set exists for one job: early stopping watches its loss and halts training when it stops improving. In the first notebook the test set did that job, which means the reported test accuracy was measured on data the training process had already used for decisions. That is not a test anymore. The rebuilt pipeline keeps the test set out of every decision until the final evaluation.
+
+\subsection{Network architecture}
+
+Table~\ref{tab:arch} lists the layers. The input takes the 32 principal components. Three hidden layers of 128, 64 and 32 units use ReLU activations, and a single sigmoid unit outputs the probability that a connection is an intrusion. Total trainable parameters come to 14{,}593, which is small enough that training a run takes a couple of minutes on an ordinary laptop.
+
+\begin{table}[H]
+\centering
+\rowcolors{2}{softgrey}{white}
+\begin{tabularx}{\textwidth}{@{}l l X r@{}}
+\toprule
+\sffamily\bfseries\color{navy} Layer & \sffamily\bfseries\color{navy} Units & \sffamily\bfseries\color{navy} Activation & \sffamily\bfseries\color{navy} Parameters \\
+\midrule
+Input & 32 & none & 0 \\
+Hidden 1 & 128 & ReLU & 4{,}224 \\
+Hidden 2 & 64 & ReLU & 8{,}256 \\
+Hidden 3 & 32 & ReLU & 2{,}080 \\
+Output & 1 & Sigmoid & 33 \\
+\midrule
+Total & & & 14{,}593 \\
+\bottomrule
+\end{tabularx}
+\caption{Network shape of the rebuilt model. The first version carried an extra five unit softmax layer in the middle of the network. Softmax forces those units to sum to one, which discards information heading into the output on a binary task, so the layer was removed.}
+\label{tab:arch}
+\end{table}
+
+\subsection{Training settings}
+
+Training uses the Adam optimiser at a learning rate of 0.001, binary crossentropy loss, and batches of 128 rows. Early stopping with a patience of five epochs restores the weights from the best validation epoch, and a plateau scheduler halves the learning rate when validation loss stalls. Balanced class weights are passed to the fit call so the normal class, a fifth of the data, is not outvoted by the intrusion class four to one.
+
+Predictions use a threshold of 0.5 on the sigmoid output. Our first notebook used \texttt{np.argmin} on the output array, which for a single output unit returns index 0 for every row. The printed predictions were all zero, an entire column of one answer, and the mistake survived because nothing downstream complained. Section 6 has the rest of that list.
+
+\section{Results}
+
+\subsection{Final model}
+
+Table~\ref{tab:final} holds the numbers from the rebuilt pipeline, run end to end from the raw file with the settings in Section 4.6. The saved copy sits in \texttt{results/metrics.json} next to the trained model, so the table can be regenerated rather than trusted.
+
+\begin{table}[H]
+\centering
+\rowcolors{2}{softgrey}{white}
+\begin{tabularx}{0.86\textwidth}{@{}X r@{}}
+\toprule
+\sffamily\bfseries\color{navy} Metric (test set, threshold 0.5) & \sffamily\bfseries\color{navy} Value \\
+\midrule
+Accuracy & 0.9995 \\
+Balanced accuracy & 0.9994 \\
+Precision & 0.9998 \\
+Recall & 0.9996 \\
+F1 score & 0.9997 \\
+ROC AUC & 0.99999 \\
+\midrule
+True negatives (normal called normal) & 14{,}581 \\
+False positives (normal called intrusion) & 11 \\
+False negatives (intrusion called normal) & 25 \\
+True positives (intrusion called intrusion) & 59{,}487 \\
+\bottomrule
+\end{tabularx}
+\caption{Final test metrics for the rebuilt pipeline. The test set holds 74{,}104 rows that played no part in fitting or in early stopping.}
+\label{tab:final}
+\end{table}
+
+Accuracy is the least interesting number in that table and we report it last in discussion for a reason. With intrusion at 80.3 percent of the file, a constant model scores 0.803. The balanced accuracy, precision and recall figures are the ones that say whether the model learned anything about the minority class, and the confusion counts show exactly which mistakes remain.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/confusion_matrix.pdf}
+\caption{Confusion matrix on the held out test set. Rows are the true label, columns are the model verdict.}
+\label{fig:cm}
+\end{figure}
+
+Figure~\ref{fig:history} shows training and validation curves for the final run. Early stopping ended training at epoch 24, and the training script records the wall clock time in the metrics file.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/training_history.pdf}
+\caption{Loss (left) and accuracy (right) per epoch for the final run. Validation accuracy stays close to training accuracy throughout, which is what you want to see. A widening gap would have pointed at overfitting.}
+\label{fig:history}
+\end{figure}
+
+\subsection{Split ratio experiments}
+
+Before settling on a split we swept the share of data held out for testing, from 15 percent to 95 percent, retraining each time with the first pipeline. The recorded results are kept in \texttt{results/split\_sweep\_legacy.csv} and plotted in Figure~\ref{fig:split}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.94\textwidth, height=5.2cm,
+  xlabel={Share of data held out for testing},
+  ylabel={Test accuracy},
+  xmin=0.1, xmax=1.0, ymin=0.986, ymax=0.996,
+  xtick={0.15,0.35,0.55,0.75,0.95},
+  ytick={0.988,0.990,0.992,0.994,0.996},
+  grid=major, grid style={draw=midgrey!40},
+  tick label style={font=\small},
+  label style={font=\small\sffamily},
+  legend style={font=\small,at={(0.03,0.97)},anchor=north west},
+  thick,
+]
+\addplot[color=tealdark,mark=*,mark size=2.6pt,line width=1.4pt] coordinates {
+  (0.15,0.9912) (0.25,0.9922) (0.35,0.9937) (0.45,0.9932) (0.55,0.9917)
+  (0.65,0.9909) (0.75,0.9903) (0.85,0.9887) (0.95,0.9893)
+};
+\addlegendentry{Test accuracy}
+\addplot[color=coral,dashed,line width=1pt] coordinates {(0.15,0.9887) (0.95,0.9887)};
+\addlegendentry{Worst run in the sweep}
+\node[font=\sffamily\footnotesize,color=navy,anchor=west] at (axis cs:0.58,0.9946) {best: 0.9937 at a 35 percent holdout};
+\node[font=\sffamily\footnotesize,color=midgrey,anchor=west] at (axis cs:0.52,0.9876) {earlier pipeline, kept in results/};
+\end{axis}
+\end{tikzpicture}
+\caption{Test accuracy against holdout share from the earlier experiment sweep. Accuracy barely moves across the whole range, which usually means the remaining errors are the hard or noisy rows rather than a shortage of training data.}
+\label{fig:split}
+\end{figure}
+
+Two readings came out of that sweep. First, accuracy moved by less than half a percentage point while the training set shrank from 85 percent of the file to 5 percent. When a model performs nearly as well on 25{,}000 training rows as on 420{,}000, the bottleneck is not data volume. Second, the curve says nothing about the rare attack families, because they are too small a share of the test rows to move the total either way.
+
+\subsection{PCA component experiments}
+
+The component sweep told a cleaner story. Table~\ref{tab:pca} lists the highest test accuracy recorded for each component count during the earlier runs.
+
+\begin{table}[H]
+\centering
+\rowcolors{2}{softgrey}{white}
+\begin{tabular}{@{}r r r@{}}
+\toprule
+\sffamily\bfseries\color{navy} Components & \sffamily\bfseries\color{navy} Highest accuracy & \sffamily\bfseries\color{navy} Note \\
+\midrule
+3 & 0.9937 & \\
+6 & 0.9938 & \\
+10 & 0.9938 & flat region \\
+12 & 0.9941 & \\
+16 & 0.9945 & \\
+32 & 0.9991 & best recorded \\
+38 & 0.9990 & no gain past 32 \\
+\bottomrule
+\end{tabular}
+\caption{PCA component sweep from the earlier experiments. The rebuilt pipeline uses 32 components and refits PCA on the training rows only, so its final score in Table~\ref{tab:final} is measured under stricter conditions than the sweep numbers were.}
+\label{tab:pca}
+\end{table}
+
+We would rather flag the oddity than hide it. The jump between 16 and 32 components, 0.9945 to 0.9991, is large compared with every other step in the table, and those runs came from the pipeline with the leakage problem described in Section 6. The 32 component choice still looks reasonable against the flat region below it, but the exact 0.9991 figure should be read as a product of that older setup. The honest number is the one in Table~\ref{tab:final}, produced with the test set locked away.
+
+\section{Problems found and fixed}
+
+Rebuilding the pipeline surfaced a list of faults in the first notebook. None of them stopped training, which is exactly why they survived. A training script that crashes gets fixed. A script that quietly does the wrong thing gets results, and the results get quoted.
+
+\begin{enumerate}[leftmargin=*,itemsep=3pt]
+  \item \badword{Scaler and PCA fitted on the whole file.} Both were transformed before the split, so test rows influenced the features they were later scored on. Scores from that setup are optimistic by an unknown amount.
+  \item \badword{Test set used as validation data.} Early stopping watched test loss and restored the best test epoch weights. The headline accuracy was therefore measured on rows that had already guided training.
+  \item \badword{Argmin predictions.} \texttt{np.argmin} over a single sigmoid output is always 0. Every printed prediction was normal. Thresholding at 0.5 replaced it.
+  \item \badword{A softmax layer in the middle of a binary network.} Five units forced to sum to one, sitting between the hidden layers and the output, discard signal for no benefit.
+  \item \badword{PCA that reduced nothing.} Dropping three columns and then asking for 38 components out of 38 features is a rotation, not a reduction.
+  \item \badword{Label encoded service names.} Integer codes implied an ordering between services that does not exist. One-hot encoding replaced them, and the encoders now ignore unseen categories instead of failing on them.
+  \item \badword{Encoded columns dropped a step later.} The notebook mapped \texttt{protocol\_type} and \texttt{service} to integers, then dropped both columns before training. The encoding work was pure waste.
+  \item \badword{No seed and no stratification.} Splits changed every run and could drift in class balance. Both are fixed now.
+  \item \badword{A download that no longer works.} The UCI link returns a 403 response from this network today. The loader tries the scikit-learn figshare mirror of the same file when the original refuses, and fails with a clear message if both do.
+  \item \badword{Colab only cells.} The notebook ended by uploading figures through a Colab widget, with commas in the filenames. Nothing about that runs anywhere else, so figures are now written by the training script itself.
+\end{enumerate}
+
+The fixes cost us a prettier headline number. They bought a measurement we can defend, which is the better trade.
+
+\section{Limitations and future work}
+
+The limits of this project split into two piles: limits of the dataset, and limits of what we built on top of it.
+
+The dataset is the bigger pile. KDD Cup 1999 traffic was simulated in 1998. Modern networks carry encrypted payloads the feature extractor cannot see into, protocols that did not exist then, and attack tooling that has moved on several generations. McHugh and later Tavallaee and colleagues documented duplicate rows and unrealistic attack rates in this file years ago, and the 80 percent intrusion share is the clearest symptom. A detector that scores 99 percent here has proven it can learn this file. It has not proven it can run a network.
+
+The rare classes are a limit we ran into directly. With 52 U2R rows in total, split three ways, the model sees about 36 U2R examples in training. Whatever it learns about privilege escalation from 36 rows is mostly luck. Binary collapsing hides this problem rather than solving it, and a per attack breakdown would need a dataset where those classes exist in usable numbers. NSL-KDD removes duplicate rows from KDD Cup 1999 and is the obvious next step. CIC-IDS2017, captured on a modern testbed with current attack tooling, would say more about real traffic still.
+
+On our side, the model gives a probability with no explanation attached. An operator who gets an alarm reasonably wants to know which features drove it. Adding an explanation method, even a simple permutation importance pass over the 32 components mapped back to named features, would make the output usable in a way a bare score is not. The second gap is deployment. Aegis scores one connection at a time from a file. Running it on a live stream means feature extraction at line rate, a decision threshold tuned against the cost of a missed intrusion versus a false alarm, and retraining as traffic drifts. None of that is in scope for a semester project, and pretending otherwise in the report would be worse than leaving it out.
+
+Future work we would actually prioritize, in order:
+
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item retrain on NSL-KDD and then on CIC-IDS2017, and compare how much of the accuracy survives a dataset change;
+  \item report per family detection rates, especially for Probe and R2L, instead of one binary score;
+  \item try an ensemble of the neural network with a tree based model, which often handles the rare and spiky rows differently;
+  \item add feature importance or SHAP explanations mapped back to the original 41 feature names; and
+  \item test on a live tap for a week and count false alarms per hour, because that is the number an operator feels.
+\end{enumerate}
+
+\section{Conclusion}
+
+Aegis separates normal connections from intrusions in the KDD Cup 1999 10 percent file with accuracy above 99 percent on a test set held out from training, feature fitting and model selection alike. That sentence is now true under conditions we can explain. It was also roughly true of the first version, but under conditions we could not have defended if pressed.
+
+The more useful outcome of the project turned out to be the second half of it. The rebuild forced us to look at where the scores came from, and several of them came from the wrong place. If the project leaves one habit behind, it is checking the plumbing before quoting the number: what was fitted on what, what the test set was allowed to touch, and whether the prediction code does what its author thought it did.
+
+The model itself is deliberately small. Fourteen thousand parameters, 32 input components, training in minutes. There is headroom to make it bigger, and probably a dataset where bigger would matter. For the traffic in this file, the remaining errors are concentrated in places more capacity will not fix: rare attacks with almost no training rows, and rows whose labels sit close to the boundary between normal and hostile. Knowing that is worth more than another decimal place.
+
+\clearpage
+\begin{thebibliography}{9}
+\small
+\bibitem{kdd99} KDD Cup 1999 competition data, 10 percent training file. UCI Machine Learning Repository, \url{https://kdd.ics.uci.edu/databases/kddcup99/kddcup.data_10_percent.gz}. Mirror of the same file: \url{https://ndownloader.figshare.com/files/5976042}.
+\bibitem{kddtask} KDD Cup 1999 task description, feature definitions and attack family list. \url{https://kdd.ics.uci.edu/databases/kddcup99/task.html}.
+\bibitem{shenfield} A.~Shenfield, \emph{Intelligent Intrusion Detection}, Sheffield Hallam University, 2018. \url{https://shura.shu.ac.uk/20882/}.
+\bibitem{jingxin} J.~Jingxin, \emph{Artificial neural networks based intrusion detection}, ACM International Conference Proceeding Series, 2004. doi:10.1145/1046290.1046324.
+\bibitem{mdpi} \emph{A study of network intrusion detection systems using artificial intelligence and machine learning}, Applied Sciences 12(22), 11752, 2022. \url{https://www.mdpi.com/2076-3417/12/22/11752}.
+\bibitem{nslkdd} M.~Tavallaee, E.~Bagheri, W.~Lu and A.~A.~Ghorbani, \emph{A detailed analysis of the KDD Cup 99 data set}, IEEE Symposium on Computational Intelligence for Security and Defense Applications, 2009.
+\bibitem{mchugh} J.~McHugh, \emph{Testing intrusion detection systems: a critique of the 1998 and 1999 DARPA intrusion detection system evaluations as applied to the intrusion detection community}, ACM Transactions on Information and System Security, 2000.
+\bibitem{slearn} scikit-learn documentation, PCA, OneHotEncoder and the fetch\_kddcup99 loader. \url{https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html}.
+\bibitem{keras} Keras guide to the sequential model, layer initialisers, activations, losses and optimisers. \url{https://keras.io/guides/sequential_model/}.
+\end{thebibliography}
+
+\appendix
+\section{Running the code}
+
+Everything runs from the repository root:
+
+\begin{lstlisting}[language=bash]
+pip install -r requirements.txt
+python -m aegis.train --data data/kddcup.data_10_percent.gz
+\end{lstlisting}
+
+Useful flags: \texttt{--components 16} changes the PCA width, \texttt{--components 0} turns PCA off, \texttt{--epochs 30} caps training, and \texttt{--max-rows 20000} runs a two minute smoke test on a subset. The notebook \texttt{main.ipynb} walks through the same pipeline interactively. Tests live in \texttt{tests/test\_smoke.py} and cover the split sizes, unseen category handling, the prediction threshold and the model output shape.
+
+Outputs: \texttt{results/metrics.json} holds the config, split sizes, group counts and every metric in Table~\ref{tab:final}; \texttt{results/model.keras} is the trained network; figures are written to \texttt{docs/figures/}.
+
+\section{Repository map}
+
+\begin{table}[H]
+\centering
+\rowcolors{2}{softgrey}{white}
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\sffamily\bfseries\color{navy} Path & \sffamily\bfseries\color{navy} What is in it \\
+\midrule
+\texttt{src/aegis/data.py} & Dataset loading, download mirrors, binary target, attack family counts \\
+\texttt{src/aegis/preprocess.py} & Encoder, scaler, PCA pipeline and the stratified split \\
+\texttt{src/aegis/model.py} & Network definition, class weights, threshold predictions \\
+\texttt{src/aegis/train.py} & Command line training run and metric reporting \\
+\texttt{src/aegis/plots.py} & Training history, confusion matrix and label distribution figures \\
+\texttt{main.ipynb} & Interactive walkthrough of the same pipeline \\
+\texttt{tests/} & Smoke tests on synthetic data \\
+\texttt{results/} & Metrics JSON, trained model and the legacy split sweep \\
+\texttt{docs/} & This report and the slide deck, LaTeX source and compiled PDFs \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Earlier experiment tables}
+
+The split sweep in Figure~\ref{fig:split} and the component sweep in Table~\ref{tab:pca} come from experiment logs kept with the first version of the project. They are reproduced here so the choices behind the final settings stay traceable. Runs after the rebuild are reported in Table~\ref{tab:final} only.
+
+\end{document}
+
+
+
+
+
