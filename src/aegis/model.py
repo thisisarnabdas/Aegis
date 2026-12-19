@@ -1,9 +1,7 @@
 """The neural network and the prediction threshold."""
 
+import keras
 import numpy as np
-import tensorflow as tf
-from tensorflow.keras.layers import Dense, Input
-from tensorflow.keras.models import Sequential
 
 
 def build_model(input_dim, hidden=(128, 64, 32), learning_rate=0.001, seed=42):
@@ -15,15 +13,15 @@ def build_model(input_dim, hidden=(128, 64, 32), learning_rate=0.001, seed=42):
     that layer is gone. Weights use the default Glorot initialiser instead
     of random_uniform.
     """
-    tf.keras.utils.set_random_seed(seed)
-    model = Sequential(name="aegis_ann")
-    model.add(Input(shape=(input_dim,)))
+    keras.utils.set_random_seed(seed)
+    model = keras.Sequential(name="aegis_ann")
+    model.add(keras.layers.Input(shape=(input_dim,)))
     for units in hidden:
-        model.add(Dense(units, activation="relu"))
-    model.add(Dense(1, activation="sigmoid"))
+        model.add(keras.layers.Dense(units, activation="relu"))
+    model.add(keras.layers.Dense(1, activation="sigmoid"))
     model.compile(
         loss="binary_crossentropy",
-        optimizer=tf.keras.optimizers.Adam(learning_rate=learning_rate),
+        optimizer=keras.optimizers.Adam(learning_rate=learning_rate),
         metrics=["accuracy"],
     )
     return model
@@ -44,4 +42,7 @@ def class_weights(y):
     y = np.asarray(y).reshape(-1)
     counts = np.bincount(y, minlength=2)
     total = counts.sum()
-    return {0: total / (2 * counts[0]), 1: total / (2 * counts[1])}
+    return {
+        label: float(total / (2 * count)) if count else 1.0
+        for label, count in enumerate(counts)
+    }

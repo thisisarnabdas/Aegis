@@ -1,4 +1,4 @@
-% Aegis complete project report. Build with: pdflatex report.tex (twice, for the contents page)
+% Aegis complete project report. Build with: pdflatex -jobname=Aegis_Complete_Report report.tex (twice, for the contents page)
 \documentclass[11pt,a4paper]{article}
 
 \usepackage[utf8]{inputenc}
@@ -524,11 +524,11 @@ The model itself is deliberately small. Fourteen thousand parameters, 32 input c
 Everything runs from the repository root:
 
 \begin{lstlisting}[language=bash]
-pip install -r requirements.txt
-python -m aegis.train --data data/kddcup.data_10_percent.gz
+pip install -e ".[dev]"
+python -m aegis.train
 \end{lstlisting}
 
-Useful flags: \texttt{--components 16} changes the PCA width, \texttt{--components 0} turns PCA off, \texttt{--epochs 30} caps training, and \texttt{--max-rows 20000} runs a two minute smoke test on a subset. The notebook \texttt{main.ipynb} walks through the same pipeline interactively. Tests live in \texttt{tests/test\_smoke.py} and cover the split sizes, unseen category handling, the prediction threshold and the model output shape.
+The dataset downloads automatically on first run if it is not already in \texttt{data/}. Useful flags: \texttt{--components 16} changes the PCA width, \texttt{--components 0} turns PCA off, \texttt{--epochs 30} caps training, and \texttt{--max-rows 20000} runs a two minute smoke test on a subset. The notebook \texttt{main.ipynb} walks through the same pipeline interactively. Tests live in \texttt{tests/test\_smoke.py} and cover the split sizes, unseen category handling, the prediction threshold, the model output shape, loader validation and download fallback, class weights and figure helpers.
 
 Outputs: \texttt{results/metrics.json} holds the config, split sizes, group counts and every metric in Table~\ref{tab:final}; \texttt{results/model.keras} is the trained network; figures are written to \texttt{docs/figures/}.
 

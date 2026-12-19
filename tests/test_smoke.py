@@ -2,9 +2,12 @@
 
 import numpy as np
 import pandas as pd
+import pytest
 
-from aegis.data import CATEGORICAL, FEATURES, NUMERIC
-from aegis.model import build_model, predict_labels
+from aegis import data
+from aegis.data import CATEGORICAL, COLUMNS, FEATURES, NUMERIC, load_dataset
+from aegis.model import build_model, class_weights, predict_labels
+from aegis.plots import plot_label_counts
 from aegis.preprocess import build_preprocessor, split_data
 
 
@@ -51,3 +54,56 @@ def test_model_output_shape():
     out = model.predict(np.zeros((3, 10), dtype="float32"), verbose=0)
     assert out.shape == (3, 1)
     assert set(CATEGORICAL).isdisjoint(NUMERIC)
+
+
+def test_class_weights_are_balanced_and_handle_missing_class():
+    weights = class_weights([0, 0, 1, 1, 1, 1])
+    assert weights == {0: 1.5, 1: 0.75}
+    single_class = class_weights([1, 1, 1])
+    assert single_class[0] == 1.0
+    assert single_class[1] == 0.5
+
+
+def test_load_dataset_accepts_original_layout(tmp_path):
+    X, y = toy_frame(n=5)
+    frame = X.copy()
+    frame["label"] = ["normal." if value == 0 else "neptune." for value in y]
+    path = tmp_path / "valid.csv"
+    frame.to_csv(path, header=False, index=False)
+
+    loaded = load_dataset(path)
+    assert list(loaded.columns) == COLUMNS
+    assert len(loaded) == 5
+    assert loaded["label"].str.endswith(".").all()
+
+
+@pytest.mark.parametrize("content", ["16320,8202016,196,181,5450,11111111\n" * 3, ""])
+def test_load_dataset_rejects_reduced_or_empty_file(tmp_path, content):
+    bad = tmp_path / "reduced.csv"
+    bad.write_text(content)
+    with pytest.raises(ValueError):
+        load_dataset(bad)
+
+
+def test_download_falls_back_to_working_mirror(tmp_path, monkeypatch):
+    mirror = tmp_path / "mirror.csv"
+    mirror.write_text("payload\n")
+    dest = tmp_path / "data" / "kddcup.data_10_percent.gz"
+    monkeypatch.setattr(
+        data, "DOWNLOAD_URLS", ["not-a-url://broken", mirror.as_uri()]
+    )
+
+    result = data._download(dest)
+    assert result == dest
+    assert dest.read_text() == "payload\n"
+    assert list(dest.parent.glob("*.part")) == []
+
+
+def test_plot_label_counts_handles_small_label_sets(tmp_path):
+    for counts in [
+        pd.Series({"normal.": 10}),
+        pd.Series({"normal.": 10, "smurf.": 5}),
+    ]:
+        out = tmp_path / f"labels_{len(counts)}.png"
+        plot_label_counts(counts, out)
+        assert out.exists() and out.stat().st_size > 0

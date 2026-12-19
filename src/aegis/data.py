@@ -1,6 +1,9 @@
 """Loading and describing the KDD Cup 1999 10 percent training file."""
 
+import os
 from pathlib import Path
+import shutil
+import tempfile
 import urllib.request
 
 import pandas as pd
@@ -54,14 +57,27 @@ LOCAL_CANDIDATES = [
 
 
 def _download(dest):
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
     errors = []
     for url in DOWNLOAD_URLS:
+        tmp_path = None
         try:
             print(f"Downloading dataset from {url}")
-            urllib.request.urlretrieve(url, dest)
+            with urllib.request.urlopen(url, timeout=60) as response:
+                with tempfile.NamedTemporaryFile(
+                    mode="wb", delete=False, dir=dest.parent, suffix=".part"
+                ) as tmp:
+                    tmp_path = Path(tmp.name)
+                    shutil.copyfileobj(response, tmp)
+            if tmp_path.stat().st_size == 0:
+                raise RuntimeError("downloaded file is empty")
+            os.replace(tmp_path, dest)
             return dest
         except Exception as exc:  # keep trying the next mirror
             errors.append(f"{url}: {exc}")
+            if tmp_path is not None:
+                tmp_path.unlink(missing_ok=True)
     raise RuntimeError(
         "Could not download the KDD Cup 1999 file. Tried:\n  "
         + "\n  ".join(errors)
@@ -87,11 +103,24 @@ def load_dataset(path=None):
             dest.parent.mkdir(parents=True, exist_ok=True)
             source = _download(dest)
 
-    frame = pd.read_csv(source, names=COLUMNS, skipinitialspace=True)
-    if len(frame.columns) != len(COLUMNS):
+    try:
+        frame = pd.read_csv(source, names=COLUMNS, skipinitialspace=True)
+    except (pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
         raise ValueError(
-            f"Expected {len(COLUMNS)} columns, got {len(frame.columns)}. "
-            "Pass the original 10 percent file, not a reduced export."
+            "Could not parse the KDD Cup 1999 file. Pass the original "
+            "10 percent file, not a reduced export."
+        ) from exc
+    # `names=` always creates 42 columns, so a reduced export shows up as
+    # missing values instead of a different column count. The original file
+    # has all 42 fields populated on every row.
+    if (
+        len(frame) == 0
+        or len(frame.columns) != len(COLUMNS)
+        or frame.isna().any().any()
+    ):
+        raise ValueError(
+            f"Expected {len(COLUMNS)} populated columns from the original "
+            "10 percent file, not a reduced export."
         )
     frame[TARGET] = frame[TARGET].astype(str).str.strip()
     for col in CATEGORICAL:

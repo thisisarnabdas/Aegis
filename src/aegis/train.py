@@ -1,20 +1,17 @@
 """Train Aegis and evaluate it on a held-out test set.
 
-    python -m aegis.train --data data/kddcup.data_10_percent.gz
-
-Running from the repo root needs the src folder on the path, or install
-the project in editable mode:
+Install the project in editable mode from the repository root, then run:
 
     pip install -e .
     python -m aegis.train
 
-Outputs land in results/ (metrics.json and model.keras) and the figures
-folder (training curves, confusion matrix, label distribution).
+The dataset downloads automatically on the first run if it is not already
+in data/. Outputs land in results/ (metrics.json and model.keras) and the
+figures folder (training curves, confusion matrix, label distribution).
 """
 
 import argparse
 import json
-import sys
 import time
 from pathlib import Path
 
@@ -23,8 +20,6 @@ from sklearn.metrics import (
     accuracy_score, balanced_accuracy_score, confusion_matrix,
     f1_score, precision_score, recall_score, roc_auc_score,
 )
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from aegis.data import FEATURES, binary_target, group_counts, label_counts, load_dataset
 from aegis.model import build_model, class_weights, predict_labels
@@ -36,14 +31,17 @@ def evaluate(model, X_test, y_test, threshold=0.5):
     """Full metric set on the test rows. Threshold is 0.5 unless told otherwise."""
     proba = model.predict(X_test, verbose=0).reshape(-1)
     pred = predict_labels(proba, threshold)
-    cm = confusion_matrix(y_test, pred).tolist()
+    cm = confusion_matrix(y_test, pred, labels=[0, 1]).tolist()
+    roc_auc = None
+    if len(np.unique(y_test)) == 2:
+        roc_auc = float(roc_auc_score(y_test, proba))
     return proba, {
         "accuracy": accuracy_score(y_test, pred),
         "balanced_accuracy": balanced_accuracy_score(y_test, pred),
         "precision": precision_score(y_test, pred, zero_division=0),
         "recall": recall_score(y_test, pred, zero_division=0),
         "f1": f1_score(y_test, pred, zero_division=0),
-        "roc_auc": roc_auc_score(y_test, proba),
+        "roc_auc": roc_auc,
         "confusion_matrix": cm,
     }
 
@@ -66,12 +64,13 @@ def main():
     parser.add_argument("--figures-dir", default="docs/figures")
     args = parser.parse_args()
 
-    import tensorflow as tf
+    import keras
 
     started = time.time()
     frame = load_dataset(args.data)
     if args.max_rows:
-        frame = frame.sample(args.max_rows, random_state=args.seed).reset_index(drop=True)
+        n_rows = min(args.max_rows, len(frame))
+        frame = frame.sample(n_rows, random_state=args.seed).reset_index(drop=True)
     y = binary_target(frame)
     X = frame[FEATURES]
 
@@ -97,10 +96,10 @@ def main():
 
     weights = None if args.no_class_weight else class_weights(y_train)
     callbacks = [
-        tf.keras.callbacks.EarlyStopping(
+        keras.callbacks.EarlyStopping(
             monitor="val_loss", patience=5, restore_best_weights=True, verbose=1
         ),
-        tf.keras.callbacks.ReduceLROnPlateau(
+        keras.callbacks.ReduceLROnPlateau(
             monitor="val_loss", factor=0.5, patience=3, min_lr=1e-5, verbose=1
         ),
     ]
@@ -114,7 +113,9 @@ def main():
     cm = np.array(metrics["confusion_matrix"])
     print("\ntest metrics")
     for key in ["accuracy", "balanced_accuracy", "precision", "recall", "f1", "roc_auc"]:
-        print(f"  {key:18s} {metrics[key]:.4f}")
+        value = metrics[key]
+        formatted = "n/a" if value is None else f"{value:.4f}"
+        print(f"  {key:18s} {formatted}")
     print("confusion matrix [normal, intrusion] rows are the true labels:")
     print(cm)
 
@@ -128,7 +129,7 @@ def main():
 
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
-    model.save(out / "model.keras")
+    model.save(str(out / "model.keras"))
     summary = {
         "config": vars(args),
         "rows": int(len(frame)),

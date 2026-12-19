@@ -6,14 +6,23 @@ build-backend = "setuptools.build_meta"
 name = "aegis-ids"
 version = "2.0.0"
 description = "Neural network intrusion detection on the KDD Cup 1999 data"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "numpy>=1.26,<2.1",
-    "pandas>=2.0",
-    "scikit-learn>=1.4",
-    "matplotlib>=3.8",
-    "tensorflow>=2.16,<2.19",
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "scikit-learn>=1.5",
+    "matplotlib>=3.9",
+    "keras>=3.12",
+    "tensorflow>=2.22",
 ]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

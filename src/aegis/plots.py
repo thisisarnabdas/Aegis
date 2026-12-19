@@ -51,12 +51,16 @@ def plot_confusion(cm, path):
 def plot_label_counts(counts, path, top=8):
     """Bar chart of the most common original labels."""
     top_counts = counts.head(top)
+    n_bars = len(top_counts)
+    colors = ([TEAL, NAVY] + [AMBER] * max(0, n_bars - 2))[:n_bars]
     fig, ax = plt.subplots(figsize=(10, 3.8))
     bars = ax.barh([x.rstrip(".") for x in top_counts.index][::-1],
-                    top_counts.values[::-1], color=[TEAL, NAVY] +
-                    [AMBER] * (top - 2))
+                    top_counts.values[::-1], color=colors)
     ax.bar_label(bars, fmt="{:,.0f}", padding=3, fontsize=9)
     ax.set_xlabel("Connections in the 10 percent file")
-    ax.set_title("Most common labels (normal is the third bar)", color=NAVY)
+    title = "Most common labels"
+    if n_bars >= 3 and str(top_counts.index[2]) == "normal.":
+        title += " (normal is the third bar)"
+    ax.set_title(title, color=NAVY)
     ax.grid(axis="x", alpha=0.25)
     _save(fig, path)

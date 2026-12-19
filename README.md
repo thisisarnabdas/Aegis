@@ -9,9 +9,10 @@
 Arnab Das (19301029) · Avizit Sarkar (19201113) · BRAC University · CSE496
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![TensorFlow](https://img.shields.io/badge/TensorFlow-2.16%2B-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white)](https://www.tensorflow.org/)
-[![scikit-learn](https://img.shields.io/badge/scikit--learn-1.4%2B-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
-[![pandas](https://img.shields.io/badge/pandas-2.0%2B-150458?style=for-the-badge&logo=pandas&logoColor=white)](https://pandas.pydata.org/)
+[![TensorFlow](https://img.shields.io/badge/TensorFlow-2.22%2B-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white)](https://www.tensorflow.org/)
+[![Keras](https://img.shields.io/badge/Keras-3.12%2B-D00000?style=for-the-badge&logo=keras&logoColor=white)](https://keras.io/)
+[![scikit-learn](https://img.shields.io/badge/scikit--learn-1.5%2B-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
+[![pandas](https://img.shields.io/badge/pandas-2.2%2B-150458?style=for-the-badge&logo=pandas&logoColor=white)](https://pandas.pydata.org/)
 [![License](https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge)](LICENSE)
 
 [![Dataset](https://img.shields.io/badge/KDD%20Cup%201999-494%2C021%20rows-0E9594?style=for-the-badge)](https://kdd.ics.uci.edu/databases/kddcup99/kddcup.data_10_percent.gz)
@@ -154,11 +155,11 @@ trust the rebuilt numbers at the top of this page more than this table.
 ```bash
 git clone https://github.com/thisisarnabdas/aegis.git
 cd aegis
-pip install -r requirements.txt
+pip install -e ".[dev]"
 
 # trains the model and writes results/metrics.json, results/model.keras
 # and figures under docs/figures/
-python -m aegis.train --data data/kddcup.data_10_percent.gz
+python -m aegis.train
 ```
 
 The dataset downloads itself on the first run if it is not already in
@@ -207,8 +208,8 @@ processor leftovers.
 
 ```bash
 cd docs
-pdflatex report.tex   # run twice so the contents page settles
-pdflatex slides.tex
+pdflatex -jobname=Aegis_Complete_Report report.tex   # run twice so the contents page settles
+pdflatex -jobname=Aegis_Slides slides.tex
 ```
 
 - [`docs/Aegis_Complete_Report.pdf`](docs/Aegis_Complete_Report.pdf)  -  dataset, literature review, rebuilt method, results, the faults we fixed, limitations
