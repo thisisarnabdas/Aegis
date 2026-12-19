@@ -7,7 +7,9 @@ Install the project in editable mode from the repository root, then run:
 
 The dataset downloads automatically on the first run if it is not already
 in data/. Outputs land in results/ (metrics.json and model.keras) and the
-figures folder (training curves, confusion matrix, label distribution).
+figures folder (training curves, confusion matrix, label distribution,
+attack-family mix, per-family accuracy, confidence histogram, PCA variance
+and threshold trade-off charts).
 """
 
 import argparse
@@ -21,9 +23,16 @@ from sklearn.metrics import (
     f1_score, precision_score, recall_score, roc_auc_score,
 )
 
-from aegis.data import FEATURES, binary_target, group_counts, label_counts, load_dataset
+from aegis.data import (
+    ATTACK_GROUPS, FEATURES, TARGET, binary_target, group_counts,
+    label_counts, load_dataset,
+)
 from aegis.model import build_model, class_weights, predict_labels
-from aegis.plots import plot_confusion, plot_history, plot_label_counts
+from aegis.plots import (
+    plot_attack_families, plot_confidence, plot_confusion,
+    plot_family_detection, plot_history, plot_label_counts,
+    plot_pca_variance, plot_threshold_tradeoff,
+)
 from aegis.preprocess import build_preprocessor, split_data
 
 
@@ -44,6 +53,25 @@ def evaluate(model, X_test, y_test, threshold=0.5):
         "roc_auc": roc_auc,
         "confusion_matrix": cm,
     }
+
+
+def family_detection(frame, test_index, y_test, pred):
+    """Correct-verdict rate for normal traffic and each attack family."""
+    labels = frame.loc[test_index, TARGET].astype(str).str.rstrip(".").to_numpy()
+    truth = np.asarray(y_test).reshape(-1)
+    pred = np.asarray(pred).reshape(-1)
+    groups = {"Normal": ["normal"], **ATTACK_GROUPS}
+    stats = {}
+    for family, names in groups.items():
+        mask = np.isin(labels, names)
+        count = int(mask.sum())
+        correct = int(np.sum(pred[mask] == truth[mask]))
+        stats[family] = {
+            "count": count,
+            "correct": correct,
+            "rate": float(correct / count) if count else None,
+        }
+    return stats
 
 
 def main():
@@ -109,8 +137,15 @@ def main():
         class_weight=weights, callbacks=callbacks, verbose=2,
     )
 
-    _, metrics = evaluate(model, X_test_p, y_test, threshold=args.threshold)
+    proba, metrics = evaluate(model, X_test_p, y_test, threshold=args.threshold)
     cm = np.array(metrics["confusion_matrix"])
+    pred = predict_labels(proba, args.threshold)
+    family_stats = family_detection(frame, X_test.index, y_test, pred)
+    explained = None
+    pca_variance = None
+    if "pca" in prep.named_steps:
+        explained = prep.named_steps["pca"].explained_variance_ratio_
+        pca_variance = float(np.sum(explained))
     print("\ntest metrics")
     for key in ["accuracy", "balanced_accuracy", "precision", "recall", "f1", "roc_auc"]:
         value = metrics[key]
@@ -120,12 +155,29 @@ def main():
     print(cm)
 
     figures = Path(args.figures_dir)
+    families = group_counts(frame)
+    labels = label_counts(frame)
     plot_history(history, figures / "training_history.pdf")
     plot_history(history, figures / "training_history.png")
     plot_confusion(cm, figures / "confusion_matrix.pdf")
     plot_confusion(cm, figures / "confusion_matrix.png")
-    plot_label_counts(label_counts(frame), figures / "label_distribution.pdf")
-    plot_label_counts(label_counts(frame), figures / "label_distribution.png")
+    plot_label_counts(labels, figures / "label_distribution.pdf")
+    plot_label_counts(labels, figures / "label_distribution.png")
+    for ext in ("pdf", "png"):
+        plot_attack_families(families, figures / f"attack_families.{ext}")
+        plot_family_detection(family_stats, figures / f"family_detection.{ext}")
+        plot_confidence(
+            proba, y_test, figures / f"confidence_histogram.{ext}",
+            threshold=args.threshold,
+        )
+        plot_threshold_tradeoff(
+            y_test, proba, figures / f"threshold_tradeoff.{ext}",
+            threshold=args.threshold,
+        )
+        if explained is not None:
+            plot_pca_variance(
+                explained, args.components, figures / f"pca_variance.{ext}"
+            )
 
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -140,6 +192,8 @@ def main():
         "feature_width": int(X_train_p.shape[1]),
         "epochs_run": len(history.history["loss"]),
         "metrics": metrics,
+        "family_detection": family_stats,
+        "pca_explained_variance": pca_variance,
         "train_seconds": round(time.time() - started, 1),
     }
     (out / "metrics.json").write_text(json.dumps(summary, indent=2))

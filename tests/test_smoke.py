@@ -7,8 +7,12 @@ import pytest
 from aegis import data
 from aegis.data import CATEGORICAL, COLUMNS, FEATURES, NUMERIC, load_dataset
 from aegis.model import build_model, class_weights, predict_labels
-from aegis.plots import plot_label_counts
+from aegis.plots import (
+    plot_attack_families, plot_confidence, plot_family_detection,
+    plot_label_counts, plot_pca_variance, plot_threshold_tradeoff,
+)
 from aegis.preprocess import build_preprocessor, split_data
+from aegis.train import family_detection
 
 
 def toy_frame(n=600, seed=0):
@@ -107,3 +111,48 @@ def test_plot_label_counts_handles_small_label_sets(tmp_path):
         out = tmp_path / f"labels_{len(counts)}.png"
         plot_label_counts(counts, out)
         assert out.exists() and out.stat().st_size > 0
+
+
+def test_family_detection_counts_and_rates():
+    frame = pd.DataFrame({
+        "label": ["normal.", "smurf.", "neptune.", "buffer_overflow.", "spy."]
+    })
+    y = pd.Series([0, 1, 1, 1, 1])
+    pred = np.array([0, 1, 0, 1, 0])
+    stats = family_detection(frame, frame.index, y, pred)
+    assert stats["Normal"] == {"count": 1, "correct": 1, "rate": 1.0}
+    assert stats["DoS"] == {"count": 2, "correct": 1, "rate": 0.5}
+    assert stats["U2R"] == {"count": 1, "correct": 1, "rate": 1.0}
+    assert stats["R2L"]["count"] == 1 and stats["R2L"]["rate"] == 0.0
+    assert stats["Probe"] == {"count": 0, "correct": 0, "rate": None}
+
+
+def test_visualization_charts_render(tmp_path):
+    counts = {"Normal": 50, "DoS": 30, "Probe": 8, "R2L": 4, "U2R": 0}
+    stats = {
+        "Normal": {"count": 10, "correct": 9, "rate": 0.9},
+        "DoS": {"count": 20, "correct": 20, "rate": 1.0},
+        "Probe": {"count": 0, "correct": 0, "rate": None},
+        "R2L": {"count": 2, "correct": 1, "rate": 0.5},
+        "U2R": {"count": 1, "correct": 0, "rate": 0.0},
+    }
+    rng = np.random.default_rng(0)
+    proba = np.concatenate([
+        rng.uniform(0.0, 0.3, 40), rng.uniform(0.7, 1.0, 60)
+    ])
+    y = np.concatenate([np.zeros(40, dtype=int), np.ones(60, dtype=int)])
+    ratio = np.array([0.4, 0.25, 0.15, 0.1, 0.05, 0.05])
+    paths = {
+        "families": tmp_path / "families.png",
+        "detection": tmp_path / "detection.png",
+        "confidence": tmp_path / "confidence.png",
+        "pca": tmp_path / "pca.png",
+        "threshold": tmp_path / "threshold.png",
+    }
+    plot_attack_families(counts, paths["families"])
+    plot_family_detection(stats, paths["detection"])
+    plot_confidence(proba, y, paths["confidence"])
+    plot_pca_variance(ratio, 4, paths["pca"])
+    plot_threshold_tradeoff(y, proba, paths["threshold"])
+    for path in paths.values():
+        assert path.exists() and path.stat().st_size > 0

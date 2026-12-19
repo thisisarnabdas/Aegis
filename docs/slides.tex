@@ -101,25 +101,25 @@
     \begin{column}{0.49\textwidth}
       \begin{tcolorbox}[colback=white,colframe=coral,boxrule=0.9pt,arc=3pt,title={\sffamily\bfseries Signature based IDS},colbacktitle=coral]
         \begin{itemize}
-          \item Works fast on attacks somebody has already described
-          \item Blind to variants nobody has written a rule for
-          \item Rule libraries grow slowly and cost real effort to maintain
+          \item Works fast when somebody has already described the attack
+          \item Misses variants that nobody has written a rule for
+          \item Rule sets grow slowly and take real effort to maintain
         \end{itemize}
       \end{tcolorbox}
     \end{column}
     \begin{column}{0.49\textwidth}
       \begin{tcolorbox}[colback=white,colframe=tealdark,boxrule=0.9pt,arc=3pt,title={\sffamily\bfseries What Aegis does instead},colbacktitle=tealdark]
         \begin{itemize}
-          \item Learns regularities from labelled connections
-          \item Catches attack shapes that resemble the training ones
-          \item Gives a probability, not a reason. That is a real cost
+          \item Learns patterns from labelled connections
+          \item Can spot attacks that resemble examples it has seen
+          \item Gives a probability, not a reason. That is a real trade-off
         \end{itemize}
       \end{tcolorbox}
     \end{column}
   \end{columns}
   \vspace{0.35cm}
-  \begin{pointbox}[Our aim in one line]
-    One connection in, one verdict out: normal, or intrusion. Fast to train, honest about its mistakes.
+  \begin{pointbox}[What we set out to do]
+    One connection in, one verdict out: normal or intrusion. We wanted it quick to train and honest about where it fails.
   \end{pointbox}
 \end{frame}
 
@@ -145,9 +145,9 @@
   \end{columns}
   \vspace{0.4cm}
   \begin{itemize}
-    \item Each row is one connection: duration, protocol, service, bytes, error rates, host window statistics
-    \item Features fall into four groups: basic, content, traffic over two seconds, traffic to a host over a longer window
-    \item We collapse the 22 attack labels into one intrusion class. Spy occurs twice in the file, perl three times. A 23 way classifier has nothing to learn from rows like that
+    \item Each row is one connection, with duration, protocol, service, bytes, error rates and host window statistics
+    \item The 41 features fall into four groups: basic, content, traffic over two seconds, and traffic to a host over a longer window
+    \item We grouped the 22 attack labels into one intrusion class. Spy appears twice and perl three times in the whole file, which is not enough to train a 23 way classifier
   \end{itemize}
 \end{frame}
 
@@ -178,13 +178,13 @@
     \end{column}
     \begin{column}{0.42\textwidth}
       \begin{warnbox}[Read this before any accuracy]
-        Smurf and Neptune are 78.5 percent of the file. Shouting intrusion at everything already scores about 80 percent, so accuracy alone tells us very little here.
+        Smurf and Neptune make up 78.5 percent of the file. A model that always shouts intrusion already scores about 80 percent, so accuracy on its own does not tell us much.
       \end{warnbox}
       \vspace{0.25cm}
       \begin{itemize}
-        \item U2R attacks total 52 rows in the whole file
-        \item R2L attacks total 1{,}126 rows
-        \item The rare classes are where a detector earns or loses its keep
+        \item U2R has 52 rows in the whole file
+        \item R2L has 1{,}126 rows
+        \item The rare classes are where a detector really earns its keep
       \end{itemize}
     \end{column}
   \end{columns}
@@ -194,26 +194,26 @@
 \begin{frame}{What earlier work told us}
   \begin{columns}[T]
     \begin{column}{0.32\textwidth}
-      \begin{statcard}{Shenfield, 2018}\small ANN separating benign files and traffic from malicious shellcode. Repeated 10 fold cross validation, about 98 percent accuracy, AUC near 0.98, false positives under 2 percent. We borrowed the habit of repeating runs instead of trusting one split.
+      \begin{statcard}{Shenfield, 2018}\small Used an ANN to separate benign files and traffic from malicious shellcode. Repeated 10 fold cross validation, about 98 percent accuracy, AUC near 0.98, and false positives under 2 percent. We copied the idea of repeating runs instead of trusting one split.
       \end{statcard}
     \end{column}
     \begin{column}{0.32\textwidth}
-      \begin{statcard}{Jingxin, 2004}\small ANN detector aimed at the false alarm problem of its era. Under 3 percent false alarms on known intrusions, under 13 percent on unknown ones. That is why we report false positives on their own.
+      \begin{statcard}{Jingxin, 2004}\small Built an ANN detector focused on the false alarm problem of its time. False alarms were under 3 percent on known intrusions and under 13 percent on unknown ones. That is why we report false positives separately.
       \end{statcard}
     \end{column}
     \begin{column}{0.32\textwidth}
-      \begin{statcard}{MDPI survey, 2022}\small Review of ML based detectors, datasets and metrics. Its complaints became our limitations list: old benchmark data, heavy models, rare classes buried, encrypted traffic invisible.
+      \begin{statcard}{MDPI survey, 2022}\small Reviewed machine learning detectors, their datasets and metrics. Its complaints became our limitations list: old benchmarks, heavy models, buried rare classes, and encrypted traffic that hides payloads.
       \end{statcard}
     \end{column}
   \end{columns}
   \vspace{0.35cm}
-  \begin{pointbox}[Pattern across the papers]
-    Architectures differ a lot. Preprocessing rarely does. The fights are always about evaluation.
+  \begin{pointbox}[What stood out across the papers]
+    The architectures are quite different. The preprocessing is usually similar. Most of the argument is about evaluation.
   \end{pointbox}
 \end{frame}
 
 % ========== 6 Attack families ==========
-\begin{frame}{Four attack families, very unequal sizes}
+\begin{frame}{Four attack families, very different sizes}
   \centering
   \rowcolors{2}{softgrey}{white}
   \begin{tabularx}{0.94\textwidth}{@{}l X r r@{}}
@@ -228,8 +228,8 @@
     \bottomrule
   \end{tabularx}
   \vspace{0.4cm}
-  \begin{warnbox}[Honest note]
-    With 52 U2R rows in total, the model sees about 36 in training. Binary framing hides that rather than fixing it.
+  \begin{warnbox}[An honest note]
+    With only 52 U2R rows in total, the training split sees about 36 of them. Grouping all attacks into one class hides that problem instead of fixing it.
   \end{warnbox}
 \end{frame}
 
@@ -256,9 +256,9 @@
   }
   \vspace{0.35cm}
   \begin{itemize}
-    \item The first notebook fitted the scaler and PCA on the full file before splitting. Test rows shaped the features they were later scored on
-    \item It also used the test set for early stopping. A test set that guides training is not a test set anymore
-    \item The rebuilt pipeline locks the test rows away until the final evaluation
+    \item Our first notebook fitted the scaler and PCA on the full file before splitting, so test rows shaped the features they were later scored on
+    \item It also used the test set for early stopping. Once a test set guides training, it is not a test set anymore
+    \item The rebuilt pipeline keeps test rows locked away until the final evaluation
   \end{itemize}
 \end{frame}
 
@@ -268,20 +268,20 @@
     \begin{column}{0.49\textwidth}
       \begin{tcolorbox}[colback=white,colframe=navy,boxrule=0.9pt,arc=3pt,title={\sffamily\bfseries Encoding},colbacktitle=navy]
         \begin{itemize}
-          \item Three text fields: protocol (3 values), service (66), flag (11)
-          \item One-hot encoding gives 80 columns
-          \item Old version label encoded service into integers 0 to 65, which invented an ordering between services that does not exist
-          \item Unseen categories now become all-zero rows instead of a crash
+          \item Three text columns: protocol (3 values), service (66) and flag (11)
+          \item One-hot encoding turns them into 80 binary columns
+          \item The old version label encoded service into integers from 0 to 65, which invented an order between services that does not exist
+          \item Categories the model has never seen now turn into all-zero rows instead of crashing
         \end{itemize}
       \end{tcolorbox}
     \end{column}
     \begin{column}{0.49\textwidth}
       \begin{tcolorbox}[colback=white,colframe=tealdark,boxrule=0.9pt,arc=3pt,title={\sffamily\bfseries Scaling and PCA},colbacktitle=tealdark]
         \begin{itemize}
-          \item Numeric fields standardised with training statistics only
-          \item Two all-zero columns dropped: num\_outbound\_cmds, is\_host\_login
-          \item 116 encoded features shrink to 32 principal components
-          \item Old notebook asked PCA for 38 components out of 38 features. A rotation, not a reduction
+          \item Numeric columns are standardised using training statistics only
+          \item Two columns are zero on every row, so we drop them: num\_outbound\_cmds and is\_host\_login
+          \item 116 encoded features become 32 principal components
+          \item The old notebook asked PCA for 38 components out of 38 features. That rotates the data but does not reduce anything
         \end{itemize}
       \end{tcolorbox}
     \end{column}
@@ -320,8 +320,8 @@
     \end{column}
   \end{columns}
   \vspace{0.3cm}
-  \begin{pointbox}[Removed layer]
-    The first model had a five unit softmax layer before the output. Softmax forces those units to sum to one and throws signal away on a binary task. Gone.
+  \begin{pointbox}[A layer we removed]
+    The first model had a five unit softmax layer before the output. Softmax forces those units to sum to one, which throws away signal on a binary task, so we removed it.
   \end{pointbox}
 \end{frame}
 
@@ -350,9 +350,9 @@
   \end{tikzpicture}
   \vspace{0.15cm}
   \begin{itemize}
-    \item Accuracy moved by under half a point while training data shrank from 85 percent of the file to 5 percent
-    \item More rows are not the bottleneck. The remaining errors are the hard and noisy rows
-    \item Earlier pipeline, from the experiment log in \texttt{results/}
+    \item Accuracy moved by under half a point even when training data shrank from 85 percent of the file to 5 percent
+    \item More rows did not help much. The remaining errors seem to come from noisy or difficult rows
+    \item These runs used the earlier pipeline and are kept in \texttt{results/} for reference
   \end{itemize}
 \end{frame}
 
@@ -376,8 +376,8 @@
   \end{tabular}
   \normalsize\renewcommand{\arraystretch}{1.3}
   \vspace{0.12cm}
-  \begin{warnbox}[Read with care]
-    That jump is large next to every other step here, and those runs came from the leaky pipeline. We kept 32 and trust the rebuilt run more.
+  \begin{warnbox}[Read this one with care]
+    That jump is much larger than every other step in the table, and those runs came from the leaky pipeline. We kept 32 components, but we trust the rebuilt result more.
   \end{warnbox}
 \end{frame}
 
@@ -403,9 +403,9 @@
   \end{columns}
   \vspace{0.35cm}
   \begin{itemize}
-    \item Precision 0.9998, recall 0.9996 at a 0.5 threshold
-    \item Confusion counts: 14{,}581 normal correct, 11 false alarms, 25 missed
-    \item Balanced figures matter more than raw accuracy. A constant model scores 0.803
+    \item Precision is 0.9998 and recall is 0.9996 at the 0.5 threshold
+    \item Confusion counts: 14{,}581 normal connections correct, 11 false alarms and 25 missed intrusions
+    \item Balanced numbers matter more than raw accuracy here. A constant model already scores 0.803
   \end{itemize}
 \end{frame}
 
@@ -416,45 +416,45 @@
   \vspace{0.15cm}
   \begin{itemize}
     \item Early stopping ended training at epoch 24 and restored the best validation weights
-    \item Validation tracks training closely, so no wide overfitting gap here
+    \item Validation tracks training closely, so there is no wide overfitting gap
   \end{itemize}
 \end{frame}
 
 % ========== 14 Bugs ==========
 \begin{frame}{Mistakes we found in our own first version}
   \begin{enumerate}
-    \item Scaler and PCA fitted on the full file before splitting, so test rows leaked into training features
-    \item Test set used as validation data for early stopping
-    \item \texttt{np.argmin} on a single sigmoid output returned 0 for every row. All printed predictions were normal
-    \item A softmax layer in the middle of a binary network, throwing signal away
-    \item PCA asked for 38 components out of 38 features. Nothing was reduced
+    \item The scaler and PCA were fitted on the full file before splitting, so test rows leaked into the training features
+    \item The test set was used as validation data for early stopping
+    \item \texttt{np.argmin} on a single sigmoid output returned 0 for every row, so all printed predictions were normal
+    \item A softmax layer sat in the middle of a binary network and threw signal away
+    \item PCA asked for 38 components out of 38 features, which reduced nothing
     \item The download link now returns 403. The loader falls back to the scikit-learn figshare mirror
   \end{enumerate}
   \vspace{0.2cm}
   \begin{pointbox}[Why this slide exists]
-    None of these crashed anything. That is how they survived. Silent faults are worse than loud ones.
+    None of these crashed, which is exactly why they survived. Silent bugs are much harder to notice than loud ones.
   \end{pointbox}
 \end{frame}
 
 % ========== 15 Limitations ==========
 \begin{frame}{Honest limitations}
   \begin{itemize}
-    \item KDD Cup 1999 traffic was simulated in 1998. Encrypted payloads, modern protocols and current attack tooling are simply not in it
-    \item 80 percent of rows are attacks. Real networks are the other way around, so the false alarm bill will look very different live
-    \item Rare families (U2R: 52 rows) cannot be learned from this file whatever the architecture
-    \item The model gives a probability with no explanation. An operator getting an alarm wants to know why
-    \item Aegis scores files, connection by connection. Live deployment needs line rate feature extraction and threshold tuning against real costs
+    \item KDD Cup 1999 traffic was simulated in 1998, so encrypted payloads, modern protocols and current attack tools are simply not in it
+    \item 80 percent of rows are attacks. Real networks are mostly normal, so the false alarm picture would look very different live
+    \item Rare families like U2R (52 rows in total) cannot really be learned from this file, whatever the architecture
+    \item The model outputs a probability without a reason. An operator who gets an alarm usually wants to know why
+    \item Aegis scores files one connection at a time. Live deployment would need line rate feature extraction and threshold tuning against real costs
   \end{itemize}
 \end{frame}
 
 % ========== 16 Future + thanks ==========
 \begin{frame}{Where we would take it next}
   \begin{enumerate}
-    \item Retrain on NSL-KDD, then CIC-IDS2017, and see how much accuracy survives a dataset change
-    \item Report detection rates per attack family, not one binary score
-    \item Ensemble the network with a tree based model for the spiky rare rows
+    \item Retrain on NSL-KDD and then CIC-IDS2017, and see how much accuracy survives the change
+    \item Report detection rates per attack family instead of one binary score
+    \item Try an ensemble with a tree based model, which may handle rare and spiky rows differently
     \item Add explanations mapped back to the 41 named features
-    \item Run it on a live tap for a week and count false alarms per hour. That is the number an operator feels
+    \item Test it on a live tap for a week and count false alarms per hour. That is the number an operator actually feels
   \end{enumerate}
   \vspace{0.35cm}
   \begin{center}

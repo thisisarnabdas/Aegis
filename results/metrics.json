@@ -74,5 +74,33 @@
       ]
     ]
   },
-  "train_seconds": 93.8
+  "train_seconds": 93.8,
+  "family_detection": {
+    "Normal": {
+      "count": 14592,
+      "correct": 14581,
+      "rate": 0.9992461622807017
+    },
+    "DoS": {
+      "count": 58697,
+      "correct": 58691,
+      "rate": 0.9998977801250489
+    },
+    "U2R": {
+      "count": 10,
+      "correct": 8,
+      "rate": 0.8
+    },
+    "R2L": {
+      "count": 185,
+      "correct": 173,
+      "rate": 0.9351351351351351
+    },
+    "Probe": {
+      "count": 620,
+      "correct": 615,
+      "rate": 0.9919354838709677
+    }
+  },
+  "pca_explained_variance": 0.9979764806319715
 }

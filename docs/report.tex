@@ -129,11 +129,11 @@
 
 % ================= ABSTRACT AND CONTENTS =================
 \begin{tcolorbox}[colback=softgrey,colframe=navy,boxrule=1pt,arc=3pt,title={\sffamily\bfseries Abstract},fonttitle=\sffamily\bfseries,coltitle=white,colbacktitle=navy,fontupper=\small]
-We built \textbf{Aegis}, a small artificial neural network that reads one network connection at a time and answers a single question: does this look normal, or does it look like an intrusion? The model learns from the 10 percent slice of the KDD Cup 1999 data, which holds 494{,}021 connections described by 41 features. Twenty-two of the labels are attack types and one is normal traffic, so the task is binary even though the file underneath it is not.
+We built \textbf{Aegis} for our CSE496 project. It is a small artificial neural network that looks at one network connection and answers a single question: does this look normal, or does it look like an intrusion? We trained it on the 10 percent slice of the KDD Cup 1999 data, which has 494{,}021 connections described by 41 features. The original file has 23 labels: normal traffic plus 22 attack types. We grouped all attacks into one class, so the model makes a binary decision even though the dataset is more detailed than that.
 
-Getting the model to train was the easy part. Most of the work went into cleaning the data up, putting the categorical fields into a form a network can use, shrinking 120 encoded columns down to 32 principal components, and then being honest about how we measured the result. The data is lopsided. Smurf and Neptune denial of service attacks make up over three quarters of the file, while a few attack kinds appear fewer than ten times. Accuracy alone hides that, so we report precision, recall, F1 and the confusion matrix as well.
+Training the network was the easy part. Most of our time went into cleaning up the data, turning the text columns into something the network could use, reducing 116 encoded features to 32 principal components, and checking that our evaluation was actually fair. The dataset is very uneven. Smurf and Neptune alone make up more than three quarters of the rows, while some attack types show up fewer than ten times. Accuracy can hide that imbalance, so we also report precision, recall, F1, balanced accuracy and the confusion matrix.
 
-This report covers the dataset, the papers we read before writing code, the rebuilt training pipeline and what it found on a test set the model never saw during training. It also lists the mistakes we found in our first version and fixed, because a few of them mattered more than the headline accuracy ever did.
+This report covers the dataset, the papers we read before writing code, the rebuilt pipeline, and what the final model did on a test set it never saw during training. We also kept a section on the mistakes from our first version and how we fixed them. Some of those mistakes mattered more than the headline accuracy.
 \end{tcolorbox}
 
 \vspace{0.4cm}
@@ -146,13 +146,13 @@ This report covers the dataset, the papers we read before writing code, the rebu
 \clearpage
 \section{Introduction}
 
-Every network of any size gets poked at constantly. Most of those pokes are harmless scans or misconfigured scripts, and a few are the start of something real. An intrusion detection system, or IDS, sits on the traffic and tries to sort the second kind from the first kind early enough that somebody can do something about it.
+Every network gets probed constantly. Most of that traffic is harmless scanning or a misconfigured script, and a small part is the beginning of a real attack. An intrusion detection system, or IDS, sits on the traffic and tries to separate the two early enough for someone to respond.
 
-The classic way to build one is a list of signatures. You write down what a known bad pattern looks like, and the system flags anything that matches. That works well for attacks somebody has already seen and described. It does nothing at all for a variant nobody has written a signature for yet, and writing signatures by hand gets slow once the pattern library grows.
+The classic way to build one is with signatures. You write down what a known bad pattern looks like, and the system flags anything that matches. That works well for attacks somebody has already seen and described. It does nothing against a new variant that has no signature yet, and maintaining a large rule set by hand gets painful over time.
 
-We took the other route. A neural network does not need the attack spelled out in advance. It learns regularities from labelled examples, and if the training data is decent it can pick up attack shapes it was never explicitly taught to look for. That is the bet behind this project, and it is also where the caveats live. The network only knows what the data shows it, it gives a probability rather than a reason, and it needs retraining when traffic changes character.
+We tried the other route. A neural network does not need us to spell out every attack in advance. It can learn patterns from labelled examples, and if the training data is good enough it may pick up attack shapes nobody explicitly programmed. That is the idea behind Aegis, and it is also where the limits come from. The network only knows what the data shows it, it gives us a probability instead of a reason, and it would need retraining if traffic patterns change.
 
-Our objectives for the project were plain ones:
+We had a few simple goals for the project:
 
 \begin{enumerate}[leftmargin=*,itemsep=2pt]
   \item prepare the KDD Cup 1999 data so a neural network can train on it without choking on text fields or wildly different scales;
@@ -162,43 +162,43 @@ Our objectives for the project were plain ones:
   \item write down what the model gets wrong, not just what it gets right.
 \end{enumerate}
 
-Aegis today answers one question per connection, normal or intrusion. It does not name the attack type, and it does not watch live traffic yet. Both of those are listed as future work in Section 7, along with the reasons we did not attempt them this semester.
+Aegis answers one question per connection: normal or intrusion. It does not identify the attack type, and it does not watch live traffic yet. We left both of those for future work in Section 7 and explain why we did not take them on this semester.
 
 \section{Background}
 
 \subsection{What an IDS is looking at}
 
-Traffic features in datasets like this one fall into four groups, and KDD Cup 1999 uses exactly that split. Basic features describe a single connection on their own, things like duration and bytes sent. Content features look inside the payload, for example whether a login attempt failed or a root shell was obtained. Traffic features are computed over a short window, such as how often the same service was contacted in the last two seconds. Host based features do the same over a longer window against a destination host. An attack usually disturbs several of these at once, which is why a learned model can help. No single feature tells the whole story, but the combination often does.
+Traffic features in datasets like this one fall into four groups, and KDD Cup 1999 uses the same split. Basic features describe one connection by itself, such as duration or bytes sent. Content features look inside the payload, for example whether a login failed or a root shell was opened. Traffic features are calculated over a short window, such as how often the same service appeared in the last two seconds. Host based features do similar counts over a longer window for a destination host. An attack usually changes several of these at once, which is why a learned model can help. One feature on its own rarely tells the full story, but the combination often does.
 
 \subsection{The KDD Cup 1999 data}
 
-The data comes from the Third International Knowledge Discovery and Data Mining Tools Competition, held with KDD-99. The organisers simulated a military network over nine weeks in 1998, captured the traffic, and extracted 41 features per connection together with a label. We use the 10 percent training file because the full set is close to five million rows and would have slowed every experiment loop down for little gain.
+The data comes from the Third International Knowledge Discovery and Data Mining Tools Competition, held with KDD-99. The organisers simulated a military network for nine weeks in 1998, captured the traffic, and extracted 41 features per connection along with a label. We used the 10 percent training file because the full set has almost five million rows and would have made every experiment much slower without changing much.
 
-The labels divide into normal traffic and four attack families. Denial of service attacks try to exhaust a service so legitimate users cannot reach it. User to root attacks start as an ordinary account and escalate to administrator rights. Remote to local attacks get in from outside without a local account at all. Probing attacks are reconnaissance, scanning a host or a range of hosts to see what answers.
+The labels fall into normal traffic and four attack families. Denial of service attacks try to exhaust a service so legitimate users cannot reach it. User to root attacks start with an ordinary account and try to gain administrator rights. Remote to local attacks get in from outside without a local account. Probing attacks are reconnaissance, scanning a host or a range of hosts to see what answers.
 
 \begin{warnbox}[Read the distribution before the accuracy]
-Two DoS attacks, smurf and Neptune, account for 387{,}991 of the 494{,}021 rows. That is 78.5 percent of the file before you count anything else. A model that only ever shouted intrusion would already score about 80 percent accuracy. We kept that number in mind every time a result looked too good.
+Smurf and Neptune alone account for 387{,}991 of the 494{,}021 rows, which is 78.5 percent of the file before we count any other attack. A model that always says intrusion would already score about 80 percent. We kept that in mind whenever a result looked too good.
 \end{warnbox}
 
 \subsection{What we read before building}
 
-Three pieces of earlier work shaped our choices, and the limitations section of the survey in particular kept us honest.
+Three earlier papers shaped what we did. The limitations section of the survey was especially useful because it warned us about problems we later ran into ourselves.
 
-\textbf{Shenfield (2018)} trained an ANN to separate benign files and traffic from malicious shellcode, then checked it with repeated 10 fold cross validation. The reported figures were about 98 percent accuracy, an AUC near 0.98 and a false positive rate under 2 percent. The study mattered to us less for the numbers than for the method: cross validation across repeated runs, so one lucky split could not carry the conclusion.
+\textbf{Shenfield (2018)} trained an ANN to separate benign files and traffic from malicious shellcode, then checked it with repeated 10 fold cross validation. The paper reported about 98 percent accuracy, an AUC near 0.98 and a false positive rate under 2 percent. We cared less about those exact numbers and more about the method: repeating runs across folds so one lucky split cannot carry the conclusion.
 
-\textbf{Jingxin (2004)} built an ANN based detector aimed squarely at the false alarm problem. Pattern matched systems of that era flagged too much benign traffic, which trains operators to ignore the alerts. The reported false alarm rates, under 3 percent for known intrusions and under 13 percent for unknown ones, were the reason we track false positives separately in our own results rather than folding them into a single accuracy figure.
+\textbf{Jingxin (2004)} built an ANN based detector with the false alarm problem in mind. Pattern matching systems of that time flagged too much benign traffic, which teaches operators to ignore alerts. The reported false alarm rates, under 3 percent for known intrusions and under 13 percent for unknown ones, are why we report false positives separately instead of hiding them inside accuracy.
 
-\textbf{A study of network intrusion detection systems using artificial intelligence and machine learning} (Applied Sciences, 2022) surveys recent ML based detectors, their datasets and their evaluation metrics. Its complaints list reads like a checklist for our own limitations chapter. Most published detectors are tested on old benchmark data rather than live networks, deep models tend to be heavy, and rare attack classes get buried by the common ones. Encrypted traffic is a further blind spot, since payload features simply are not visible there.
+The 2022 Applied Sciences survey of machine learning based intrusion detection covers recent detectors, their datasets and how they are evaluated. Its list of complaints could almost be our limitations chapter. Most detectors are tested on old benchmark data rather than live networks, deep models are expensive to run, and rare attack classes get buried under common ones. Encrypted traffic is another blind spot because payload features are not visible there.
 
-We also looked through a couple of open source detector projects on GitHub to see how other students and hobbyists structured the preprocessing. The shared pattern was encoding, scaling, then a compact network. Where we differ is mostly in how carefully the split is handled, which Section 6 describes.
+We also looked at a few open source detector projects on GitHub to see how other students and hobbyists organised preprocessing. They mostly followed the same pattern of encoding, scaling and then a compact network. The main difference in our project is how carefully we handled the split, which Section 6 goes into.
 
 \section{Data}
 
 \subsection{Shape of the file}
 
-The 10 percent file holds \goodword{494{,}021} connections. Each row has \goodword{41 features} and one label, so 42 columns in total. There are \goodword{23 distinct labels}: normal plus 22 attack types. We collapse the 22 attack labels into a single intrusion class because several of them occur so rarely that a 23 way classifier would have almost nothing to learn from. Spy occurs twice in the whole file. Perl occurs three times. No architecture fixes a training set of two.
+The 10 percent file has \goodword{494{,}021} connections. Each row has \goodword{41 features} and one label, so 42 columns in total. There are \goodword{23 different labels}: normal plus 22 attack types. We collapsed all 22 attack labels into one intrusion class because several of them appear so rarely that a 23 way classifier would have almost nothing to learn from. Spy appears twice in the whole file and perl appears three times. No model can learn much from two examples.
 
-Figure~\ref{fig:labels} shows where the rows actually are. The long tail is the story of this dataset in one picture.
+Figure~\ref{fig:labels} shows where the rows actually are. The long tail tells the story of this dataset better than any summary table.
 
 \begin{figure}[H]
 \centering
@@ -230,7 +230,7 @@ Figure~\ref{fig:labels} shows where the rows actually are. The long tail is the 
 
 \subsection{Attack families}
 
-Table~\ref{tab:families} groups the labels the way the competition task description does. DoS dominates so completely that U2R, with 52 rows in total, is close to a rounding error. Any per family claim about U2R detection from this file should be treated with suspicion, ours included.
+Table~\ref{tab:families} groups the labels the same way the competition task description does. DoS is so dominant that U2R, with only 52 rows in total, is almost a rounding error. Any per family claim about U2R from this file should be treated with suspicion, including ours.
 
 \begin{table}[H]
 \centering
@@ -254,19 +254,19 @@ Total & & 23 & 494{,}021 \\
 
 \subsection{Feature groups}
 
-Of the 41 features, three are text: \texttt{protocol\_type} with 3 values, \texttt{service} with 66, and \texttt{flag} with 11. The other 38 are numeric, and two of those, \texttt{num\_outbound\_cmds} and \texttt{is\_host\_login}, are zero on every single row. They carry no information and the preprocessor drops them.
+Of the 41 features, three are text: \texttt{protocol\_type} has 3 values, \texttt{service} has 66 and \texttt{flag} has 11. The other 38 are numeric. Two of those, \texttt{num\_outbound\_cmds} and \texttt{is\_host\_login}, are zero on every row, so they carry no information and our preprocessor drops them.
 
-Scales vary wildly. \texttt{dst\_bytes} runs into the billions while the error rate features sit between 0 and 1. Feeding raw numbers like that into a network mostly teaches it to pay attention to whichever column happens to be biggest, which is not a learning strategy. Scaling is covered in the next section.
+The scales also vary a lot. \texttt{dst\_bytes} can reach into the billions while the error rate features stay between 0 and 1. Feeding raw numbers like that to a network usually makes it pay attention to whichever column has the biggest values, which is not really learning. We deal with that in the next section.
 
 \begin{keybox}[A note on the reduced file in the repo]
-The repository also contains \texttt{kddmodified.csv}, an early six column export from a first pass over the data. It keeps only a handful of fields and a recoded label, so the rebuilt pipeline does not read it. The full 41 feature file is what every number in this report comes from. It downloads on first run if it is not already in the \texttt{data} folder.
+The repository still has \texttt{kddmodified.csv}, an early six column export from our first pass over the data. It only keeps a handful of fields and a recoded label, so the rebuilt pipeline does not read it. Every number in this report comes from the full 41 feature file. The loader downloads that file on first run if it is not already in the \texttt{data} folder.
 \end{keybox}
 
 \section{Method}
 
 \subsection{Pipeline at a glance}
 
-Figure~\ref{fig:pipeline} is the whole system on one line. The part that changed most from our first version sits in the middle: splitting happens \emph{before} anything is fitted to the data.
+Figure~\ref{fig:pipeline} shows the whole system in one line. The biggest change from our first version is in the middle: we split the data before fitting anything to it.
 
 \begin{figure}[H]
 \centering
@@ -296,29 +296,29 @@ Figure~\ref{fig:pipeline} is the whole system on one line. The part that changed
 
 \subsection{Encoding and scaling}
 
-The three text columns are one-hot encoded, giving 3 plus 66 plus 11 equals 80 binary columns. Our first version label encoded them instead, turning \texttt{service} into integers 0 to 65. That quietly tells the network that service 40 is somehow next to service 41 and far from service 2, which is meaningless, and the network still has to spend capacity unlearning it. One-hot costs more columns and buys honesty.
+The three text columns are one-hot encoded, which gives 3 plus 66 plus 11 equals 80 binary columns. Our first version used label encoding instead and turned \texttt{service} into integers from 0 to 65. That tells the network that service 40 is somehow close to service 41 and far from service 2, which means nothing. The network then has to waste capacity unlearning that fake ordering. One-hot encoding uses more columns, but at least the values do not pretend to be ordered.
 
-Numeric columns are median filled if anything is missing, constant columns are dropped, and the rest are standardised to zero mean and unit variance using statistics from the training rows only. We used MinMax scaling in the first notebook. Standardisation suits PCA better, since PCA is a variance driven method and wants its inputs on a common scale rather than squeezed into a unit box.
+Numeric columns are median filled when something is missing, constant columns are dropped, and the rest are standardised to zero mean and unit variance using training statistics only. We used MinMax scaling in the first notebook. Standardisation works better with PCA because PCA is based on variance and expects features on comparable scales instead of squeezed into a unit box.
 
-After encoding and dropping the two constant columns the model sees 116 features. That is more than we wanted to hand a small network, which brings us to PCA.
+After encoding and dropping the two constant columns, the model gets 116 features. That is more than we wanted to feed a small network, which is why we used PCA.
 
 \subsection{Dimensionality reduction}
 
-Principal component analysis rotates the 116 features into uncorrelated components ordered by how much variance they capture, and we keep the first 32. Keeping components is a trade. Too few and real signal is thrown away with the noise. Too many and the network trains on near duplicate directions, slower and no smarter.
+Principal component analysis rotates those 116 features into uncorrelated components ordered by how much variance each one captures. We keep the first 32. There is a trade-off here: too few components and we throw away real signal along with noise, too many and the network trains on near duplicate directions, which is slower without being smarter.
 
-Our earlier sweep, run with the first pipeline, found the score essentially flat from 3 components up to 16, then a jump at 32. Table~\ref{tab:pca} in Section 5 has the numbers. We kept 32 for the rebuilt model so the two sets of results stay comparable, and the code takes the count as a flag if anyone wants to rerun the sweep.
+Our earlier sweep with the first pipeline found the score almost flat from 3 up to 16 components, then a jump at 32. Table~\ref{tab:pca} in Section 5 has the numbers. We kept 32 for the rebuilt model so the results stay comparable, and the component count is a command line flag if someone wants to rerun the sweep.
 
-One thing the first notebook got wrong here is worth stating plainly. It set PCA to 38 components after dropping three columns from 41, which means it rotated 38 features into 38 components. Nothing was reduced. The step looked right in a diagram and did nothing at all.
+The first notebook got this wrong in a way that is almost funny. It asked for 38 components after dropping three of the 41 columns, which means it rotated 38 features into 38 components. Nothing was reduced. The diagram looked right but the step did nothing.
 
 \subsection{Split}
 
-Rows are divided 70 percent train, 15 percent validation and 15 percent test, stratified so each part carries the same normal to intrusion ratio as the full file. The random seed is fixed at 42, so anyone rerunning the script gets the same split and can check our numbers line by line.
+We divide the rows 70 percent training, 15 percent validation and 15 percent test, stratified so each part keeps the same normal to intrusion ratio as the full file. The seed is fixed at 42, so anyone running the script gets the same split and can check our numbers line by line.
 
-The validation set exists for one job: early stopping watches its loss and halts training when it stops improving. In the first notebook the test set did that job, which means the reported test accuracy was measured on data the training process had already used for decisions. That is not a test anymore. The rebuilt pipeline keeps the test set out of every decision until the final evaluation.
+The validation set has one job: early stopping watches its loss and stops training when it stops improving. In the first notebook the test set did that job, which means the reported test accuracy came from rows the training process had already used to make decisions. At that point it is not really a test set anymore. In the rebuilt pipeline the test rows stay out of every decision until the final evaluation.
 
 \subsection{Network architecture}
 
-Table~\ref{tab:arch} lists the layers. The input takes the 32 principal components. Three hidden layers of 128, 64 and 32 units use ReLU activations, and a single sigmoid unit outputs the probability that a connection is an intrusion. Total trainable parameters come to 14{,}593, which is small enough that training a run takes a couple of minutes on an ordinary laptop.
+Table~\ref{tab:arch} lists the layers. The input takes the 32 PCA components. Three hidden layers of 128, 64 and 32 units use ReLU, and one sigmoid output gives the probability that a connection is an intrusion. The total is 14{,}593 trainable parameters, small enough that a full run takes a couple of minutes on a normal laptop.
 
 \begin{table}[H]
 \centering
@@ -342,15 +342,15 @@ Total & & & 14{,}593 \\
 
 \subsection{Training settings}
 
-Training uses the Adam optimiser at a learning rate of 0.001, binary crossentropy loss, and batches of 128 rows. Early stopping with a patience of five epochs restores the weights from the best validation epoch, and a plateau scheduler halves the learning rate when validation loss stalls. Balanced class weights are passed to the fit call so the normal class, a fifth of the data, is not outvoted by the intrusion class four to one.
+We train with Adam at a learning rate of 0.001, binary crossentropy loss and batches of 128 rows. Early stopping with patience 5 restores the weights from the best validation epoch, and a plateau scheduler halves the learning rate when validation loss stalls. We pass balanced class weights to fit so the normal class, about a fifth of the data, is not outvoted four to one by the intrusion class.
 
-Predictions use a threshold of 0.5 on the sigmoid output. Our first notebook used \texttt{np.argmin} on the output array, which for a single output unit returns index 0 for every row. The printed predictions were all zero, an entire column of one answer, and the mistake survived because nothing downstream complained. Section 6 has the rest of that list.
+Predictions use a threshold of 0.5 on the sigmoid output. The first notebook used \texttt{np.argmin} on the output array. With a single output unit that always returns index 0, so every printed prediction was zero. The mistake survived because nothing downstream complained. Section 6 lists the rest of the problems we found.
 
 \section{Results}
 
 \subsection{Final model}
 
-Table~\ref{tab:final} holds the numbers from the rebuilt pipeline, run end to end from the raw file with the settings in Section 4.6. The saved copy sits in \texttt{results/metrics.json} next to the trained model, so the table can be regenerated rather than trusted.
+Table~\ref{tab:final} has the numbers from the rebuilt pipeline, run end to end from the raw file with the settings in Section 4.6. The same results are saved in \texttt{results/metrics.json} next to the trained model, so you can regenerate the table instead of taking our word for it.
 
 \begin{table}[H]
 \centering
@@ -376,27 +376,66 @@ True positives (intrusion called intrusion) & 59{,}487 \\
 \label{tab:final}
 \end{table}
 
-Accuracy is the least interesting number in that table and we report it last in discussion for a reason. With intrusion at 80.3 percent of the file, a constant model scores 0.803. The balanced accuracy, precision and recall figures are the ones that say whether the model learned anything about the minority class, and the confusion counts show exactly which mistakes remain.
+Accuracy is the least interesting number in that table, which is why we discuss it last. With intrusions at 80.3 percent of the file, a constant model scores 0.803. Balanced accuracy, precision and recall tell us whether the model learned the normal class too, and the confusion counts show exactly where the mistakes are.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.62\textwidth]{figures/confusion_matrix.pdf}
-\caption{Confusion matrix on the held out test set. Rows are the true label, columns are the model verdict.}
+\caption{Confusion matrix on the held-out test set. Rows are the true labels and columns are the model's verdict.}
 \label{fig:cm}
 \end{figure}
 
-Figure~\ref{fig:history} shows training and validation curves for the final run. Early stopping ended training at epoch 24, and the training script records the wall clock time in the metrics file.
+Figure~\ref{fig:history} shows the training and validation curves for the final run. Early stopping ended training at epoch 24, and the training script records the wall clock time in the metrics file.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.96\textwidth]{figures/training_history.pdf}
-\caption{Loss (left) and accuracy (right) per epoch for the final run. Validation accuracy stays close to training accuracy throughout, which is what you want to see. A widening gap would have pointed at overfitting.}
+\caption{Loss (left) and accuracy (right) per epoch for the final run. Validation accuracy stays close to training accuracy the whole way through. A widening gap would have been a sign of overfitting.}
 \label{fig:history}
+\end{figure}
+
+\subsection{Visual tour of the results}
+
+We also turned the results into a few more charts, mostly because they make the patterns easier to see. Figure~\ref{fig:families} shows where the rows come from, Figure~\ref{fig:family-accuracy} splits accuracy by traffic family, Figure~\ref{fig:confidence} shows how far apart the model's confidence scores are for normal and intrusive rows, Figure~\ref{fig:threshold} shows what happens when we move the decision threshold, and Figure~\ref{fig:pca} shows how much variance PCA keeps with 32 components.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\textwidth]{figures/attack_families.pdf}
+\caption{Traffic mix in the 10 percent KDD Cup 1999 file. DoS attacks make up 79.24\% of all connections, normal traffic 19.69\%, and U2R only 0.01\% (52 rows).}
+\label{fig:families}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/family_detection.pdf}
+\caption{Correct verdict rate by traffic family on the held-out test set. DoS and Probe are above 99\%, R2L reaches 93.51\%, and U2R gets 80.00\% on just ten test rows.}
+\label{fig:family-accuracy}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/confidence_histogram.pdf}
+\caption{Predicted intrusion probability by true class on a log scale. The two classes pile up at opposite ends, with only 11 false alarms and 25 missed intrusions on the test set.}
+\label{fig:confidence}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/threshold_tradeoff.pdf}
+\caption{False alarms and missed intrusions as the decision threshold changes. At 0.5 the model makes 11 false alarms and misses 25 intrusions. At 0.95 false alarms drop to 3 while misses rise to 87.}
+\label{fig:threshold}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\textwidth]{figures/pca_variance.pdf}
+\caption{Variance captured by each PCA component and cumulatively. The 32 components used by the model keep 99.8\% of the variance of the 116 encoded features.}
+\label{fig:pca}
 \end{figure}
 
 \subsection{Split ratio experiments}
 
-Before settling on a split we swept the share of data held out for testing, from 15 percent to 95 percent, retraining each time with the first pipeline. The recorded results are kept in \texttt{results/split\_sweep\_legacy.csv} and plotted in Figure~\ref{fig:split}.
+Before choosing a split, we swept the share of data held out for testing from 15 percent to 95 percent, retraining each time with the first pipeline. The results are in \texttt{results/split\_sweep\_legacy.csv} and plotted in Figure~\ref{fig:split}.
 
 \begin{figure}[H]
 \centering
@@ -429,11 +468,11 @@ Before settling on a split we swept the share of data held out for testing, from
 \label{fig:split}
 \end{figure}
 
-Two readings came out of that sweep. First, accuracy moved by less than half a percentage point while the training set shrank from 85 percent of the file to 5 percent. When a model performs nearly as well on 25{,}000 training rows as on 420{,}000, the bottleneck is not data volume. Second, the curve says nothing about the rare attack families, because they are too small a share of the test rows to move the total either way.
+That sweep gave us two useful readings. First, accuracy changed by less than half a percentage point while the training set shrank from 85 percent of the file to 5 percent. A model that does almost as well on 25{,}000 training rows as on 420{,}000 is probably not limited by data volume. Second, the curve says nothing about rare attack families because they are too small a share of the test rows to move overall accuracy either way.
 
 \subsection{PCA component experiments}
 
-The component sweep told a cleaner story. Table~\ref{tab:pca} lists the highest test accuracy recorded for each component count during the earlier runs.
+The component sweep gave a clearer result. Table~\ref{tab:pca} lists the highest test accuracy we recorded for each component count in the earlier runs.
 
 \begin{table}[H]
 \centering
@@ -455,11 +494,11 @@ The component sweep told a cleaner story. Table~\ref{tab:pca} lists the highest 
 \label{tab:pca}
 \end{table}
 
-We would rather flag the oddity than hide it. The jump between 16 and 32 components, 0.9945 to 0.9991, is large compared with every other step in the table, and those runs came from the pipeline with the leakage problem described in Section 6. The 32 component choice still looks reasonable against the flat region below it, but the exact 0.9991 figure should be read as a product of that older setup. The honest number is the one in Table~\ref{tab:final}, produced with the test set locked away.
+We would rather point out the odd part than hide it. The jump from 16 to 32 components, 0.9945 to 0.9991, is much bigger than every other step in the table, and those runs came from the pipeline with the leakage problem described in Section 6. Keeping 32 components still looks reasonable next to the flat region below it, but the exact 0.9991 number came from that older setup. The number we trust is the one in Table~\ref{tab:final}, produced with the test set locked away.
 
 \section{Problems found and fixed}
 
-Rebuilding the pipeline surfaced a list of faults in the first notebook. None of them stopped training, which is exactly why they survived. A training script that crashes gets fixed. A script that quietly does the wrong thing gets results, and the results get quoted.
+Once we rebuilt the pipeline, a list of problems in the first notebook became obvious. None of them crashed training, which is probably why they survived so long. A script that crashes gets fixed. A script that quietly does the wrong thing still produces results, and those results end up in a report.
 
 \begin{enumerate}[leftmargin=*,itemsep=3pt]
   \item \badword{Scaler and PCA fitted on the whole file.} Both were transformed before the split, so test rows influenced the features they were later scored on. Scores from that setup are optimistic by an unknown amount.
@@ -474,19 +513,19 @@ Rebuilding the pipeline surfaced a list of faults in the first notebook. None of
   \item \badword{Colab only cells.} The notebook ended by uploading figures through a Colab widget, with commas in the filenames. Nothing about that runs anywhere else, so figures are now written by the training script itself.
 \end{enumerate}
 
-The fixes cost us a prettier headline number. They bought a measurement we can defend, which is the better trade.
+The fixes cost us a nicer headline score, but they gave us a measurement we can actually defend. That felt like the better trade.
 
 \section{Limitations and future work}
 
-The limits of this project split into two piles: limits of the dataset, and limits of what we built on top of it.
+The limits of this project fall into two groups: limits of the dataset, and limits of what we built on top of it.
 
-The dataset is the bigger pile. KDD Cup 1999 traffic was simulated in 1998. Modern networks carry encrypted payloads the feature extractor cannot see into, protocols that did not exist then, and attack tooling that has moved on several generations. McHugh and later Tavallaee and colleagues documented duplicate rows and unrealistic attack rates in this file years ago, and the 80 percent intrusion share is the clearest symptom. A detector that scores 99 percent here has proven it can learn this file. It has not proven it can run a network.
+The dataset is the bigger problem. KDD Cup 1999 traffic was simulated in 1998. Modern networks carry encrypted payloads that the feature extractor cannot see into, protocols that did not exist back then, and attack tools that have moved on several generations. McHugh and later Tavallaee and colleagues pointed out duplicate rows and unrealistic attack rates in this file years ago, and the 80 percent intrusion share is the clearest sign of that. A detector that scores 99 percent here has shown it can learn this file. It has not shown it can run on a real network.
 
-The rare classes are a limit we ran into directly. With 52 U2R rows in total, split three ways, the model sees about 36 U2R examples in training. Whatever it learns about privilege escalation from 36 rows is mostly luck. Binary collapsing hides this problem rather than solving it, and a per attack breakdown would need a dataset where those classes exist in usable numbers. NSL-KDD removes duplicate rows from KDD Cup 1999 and is the obvious next step. CIC-IDS2017, captured on a modern testbed with current attack tooling, would say more about real traffic still.
+Rare classes are another limit we ran into directly. With 52 U2R rows in total split three ways, the model sees around 36 U2R examples during training. Whatever it learns about privilege escalation from 36 rows is mostly luck. Collapsing attacks into one binary class hides this problem instead of solving it, and a proper per attack breakdown would need a dataset where those classes exist in usable numbers. NSL-KDD removes duplicate rows from KDD Cup 1999 and is the obvious next step. CIC-IDS2017, captured on a modern testbed with current attack tooling, would tell us more about real traffic.
 
-On our side, the model gives a probability with no explanation attached. An operator who gets an alarm reasonably wants to know which features drove it. Adding an explanation method, even a simple permutation importance pass over the 32 components mapped back to named features, would make the output usable in a way a bare score is not. The second gap is deployment. Aegis scores one connection at a time from a file. Running it on a live stream means feature extraction at line rate, a decision threshold tuned against the cost of a missed intrusion versus a false alarm, and retraining as traffic drifts. None of that is in scope for a semester project, and pretending otherwise in the report would be worse than leaving it out.
+On our side, the model gives a probability without any explanation. An operator who gets an alert usually wants to know which features caused it. Even a simple permutation importance pass over the 32 components, mapped back to the named features, would make the output more useful than a bare score. The other gap is deployment. Aegis scores one connection at a time from a file. Running it on a live stream means extracting features at line rate, picking a threshold based on the real cost of a missed intrusion versus a false alarm, and retraining as traffic changes. None of that fits in a semester project, and pretending otherwise in the report would be worse than leaving it out.
 
-Future work we would actually prioritize, in order:
+These are the things we would actually work on next, in order:
 
 \begin{enumerate}[leftmargin=*,itemsep=2pt]
   \item retrain on NSL-KDD and then on CIC-IDS2017, and compare how much of the accuracy survives a dataset change;
@@ -498,11 +537,11 @@ Future work we would actually prioritize, in order:
 
 \section{Conclusion}
 
-Aegis separates normal connections from intrusions in the KDD Cup 1999 10 percent file with accuracy above 99 percent on a test set held out from training, feature fitting and model selection alike. That sentence is now true under conditions we can explain. It was also roughly true of the first version, but under conditions we could not have defended if pressed.
+Aegis separates normal connections from intrusions in the KDD Cup 1999 10 percent file with accuracy above 99 percent on a test set held out from training, feature fitting and model selection. That statement is now true under conditions we can explain. It was roughly true for the first version too, but under conditions we could not have defended if someone asked.
 
-The more useful outcome of the project turned out to be the second half of it. The rebuild forced us to look at where the scores came from, and several of them came from the wrong place. If the project leaves one habit behind, it is checking the plumbing before quoting the number: what was fitted on what, what the test set was allowed to touch, and whether the prediction code does what its author thought it did.
+The more useful part of the project turned out to be the rebuild itself. It forced us to look at where the scores came from, and several of them came from the wrong place. If the project leaves us with one habit, it is checking the plumbing before quoting a number: what was fitted on what, what the test set was allowed to touch, and whether the prediction code does what its author thought it did.
 
-The model itself is deliberately small. Fourteen thousand parameters, 32 input components, training in minutes. There is headroom to make it bigger, and probably a dataset where bigger would matter. For the traffic in this file, the remaining errors are concentrated in places more capacity will not fix: rare attacks with almost no training rows, and rows whose labels sit close to the boundary between normal and hostile. Knowing that is worth more than another decimal place.
+The model is deliberately small: fourteen thousand parameters, 32 input components, and training in minutes. There is room to make it bigger, and probably some dataset where bigger would matter. On this file, the remaining errors are concentrated in places more capacity will not fix, such as rare attacks with almost no training rows and rows that sit close to the boundary between normal and hostile. Knowing that is worth more than another decimal place.
 
 \clearpage
 \begin{thebibliography}{9}
@@ -528,9 +567,9 @@ pip install -e ".[dev]"
 python -m aegis.train
 \end{lstlisting}
 
-The dataset downloads automatically on first run if it is not already in \texttt{data/}. Useful flags: \texttt{--components 16} changes the PCA width, \texttt{--components 0} turns PCA off, \texttt{--epochs 30} caps training, and \texttt{--max-rows 20000} runs a two minute smoke test on a subset. The notebook \texttt{main.ipynb} walks through the same pipeline interactively. Tests live in \texttt{tests/test\_smoke.py} and cover the split sizes, unseen category handling, the prediction threshold, the model output shape, loader validation and download fallback, class weights and figure helpers.
+The dataset downloads automatically on first run if it is not already in \texttt{data/}. A few useful flags: \texttt{--components 16} changes the PCA width, \texttt{--components 0} turns PCA off, \texttt{--epochs 30} caps training, and \texttt{--max-rows 20000} runs a two minute smoke test on a subset. The notebook \texttt{main.ipynb} walks through the same pipeline interactively. Tests live in \texttt{tests/test\_smoke.py} and cover split sizes, unseen categories, the prediction threshold, output shape, loader validation and download fallback, class weights and the figure helpers.
 
-Outputs: \texttt{results/metrics.json} holds the config, split sizes, group counts and every metric in Table~\ref{tab:final}; \texttt{results/model.keras} is the trained network; figures are written to \texttt{docs/figures/}.
+Outputs: \texttt{results/metrics.json} stores the config, split sizes, group counts and every metric in Table~\ref{tab:final}; \texttt{results/model.keras} is the trained network, and figures go to \texttt{docs/figures/}.
 
 \section{Repository map}
 
@@ -545,18 +584,18 @@ Outputs: \texttt{results/metrics.json} holds the config, split sizes, group coun
 \texttt{src/aegis/preprocess.py} & Encoder, scaler, PCA pipeline and the stratified split \\
 \texttt{src/aegis/model.py} & Network definition, class weights, threshold predictions \\
 \texttt{src/aegis/train.py} & Command line training run and metric reporting \\
-\texttt{src/aegis/plots.py} & Training history, confusion matrix and label distribution figures \\
+\texttt{src/aegis/plots.py} & Training history, confusion matrix, label mix, family accuracy, confidence, threshold and PCA charts \\
 \texttt{main.ipynb} & Interactive walkthrough of the same pipeline \\
 \texttt{tests/} & Smoke tests on synthetic data \\
-\texttt{results/} & Metrics JSON, trained model and the legacy split sweep \\
-\texttt{docs/} & This report and the slide deck, LaTeX source and compiled PDFs \\
+\texttt{results/} & Metrics JSON (including family detection and PCA variance), trained model and the legacy split sweep \\
+\texttt{docs/} & This report, the slide deck, and all chart PNG/PDF files \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \section{Earlier experiment tables}
 
-The split sweep in Figure~\ref{fig:split} and the component sweep in Table~\ref{tab:pca} come from experiment logs kept with the first version of the project. They are reproduced here so the choices behind the final settings stay traceable. Runs after the rebuild are reported in Table~\ref{tab:final} only.
+The split sweep in Figure~\ref{fig:split} and the component sweep in Table~\ref{tab:pca} come from experiment logs we kept with the first version of the project. We included them so the choices behind the final settings stay traceable. Results after the rebuild appear only in Table~\ref{tab:final}.
 
 \end{document}
 
