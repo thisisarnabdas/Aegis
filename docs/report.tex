@@ -359,17 +359,17 @@ Table~\ref{tab:final} has the numbers from the rebuilt pipeline, run end to end 
 \toprule
 \sffamily\bfseries\color{navy} Metric (test set, threshold 0.5) & \sffamily\bfseries\color{navy} Value \\
 \midrule
-Accuracy & 0.9995 \\
-Balanced accuracy & 0.9994 \\
+Accuracy & 0.9996 \\
+Balanced accuracy & 0.9995 \\
 Precision & 0.9998 \\
 Recall & 0.9996 \\
 F1 score & 0.9997 \\
-ROC AUC & 0.99999 \\
+ROC AUC & 0.99996 \\
 \midrule
-True negatives (normal called normal) & 14{,}581 \\
-False positives (normal called intrusion) & 11 \\
-False negatives (intrusion called normal) & 25 \\
-True positives (intrusion called intrusion) & 59{,}487 \\
+True negatives (normal called normal) & 14{,}582 \\
+False positives (normal called intrusion) & 10 \\
+False negatives (intrusion called normal) & 22 \\
+True positives (intrusion called intrusion) & 59{,}490 \\
 \bottomrule
 \end{tabularx}
 \caption{Final test metrics for the rebuilt pipeline. The test set holds 74{,}104 rows that played no part in fitting or in early stopping.}
@@ -385,7 +385,7 @@ Accuracy is the least interesting number in that table, which is why we discuss 
 \label{fig:cm}
 \end{figure}
 
-Figure~\ref{fig:history} shows the training and validation curves for the final run. Early stopping ended training at epoch 24, and the training script records the wall clock time in the metrics file.
+Figure~\ref{fig:history} shows the training and validation curves for the final run. Early stopping ended training at epoch 34, and the notebook records the wall clock time in the metrics file.
 
 \begin{figure}[H]
 \centering
@@ -408,21 +408,21 @@ We also turned the results into a few more charts, mostly because they make the 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.92\textwidth]{figures/family_detection.pdf}
-\caption{Correct verdict rate by traffic family on the held-out test set. DoS and Probe are above 99\%, R2L reaches 93.51\%, and U2R gets 80.00\% on just ten test rows.}
+\caption{Correct verdict rate by traffic family on the held-out test set. DoS and Probe are above 99\%, R2L reaches 92.97\%, and U2R gets 80.00\% on just ten test rows.}
 \label{fig:family-accuracy}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.86\textwidth]{figures/confidence_histogram.pdf}
-\caption{Predicted intrusion probability by true class on a log scale. The two classes pile up at opposite ends, with only 11 false alarms and 25 missed intrusions on the test set.}
+\caption{Predicted intrusion probability by true class on a log scale. The two classes pile up at opposite ends, with only 10 false alarms and 22 missed intrusions on the test set.}
 \label{fig:confidence}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.86\textwidth]{figures/threshold_tradeoff.pdf}
-\caption{False alarms and missed intrusions as the decision threshold changes. At 0.5 the model makes 11 false alarms and misses 25 intrusions. At 0.95 false alarms drop to 3 while misses rise to 87.}
+\caption{False alarms and missed intrusions as the decision threshold changes. At 0.5 the model makes 10 false alarms and misses 22 intrusions. At 0.95 false alarms drop to 5 while misses rise to 83.}
 \label{fig:threshold}
 \end{figure}
 
@@ -510,7 +510,7 @@ Once we rebuilt the pipeline, a list of problems in the first notebook became ob
   \item \badword{Encoded columns dropped a step later.} The notebook mapped \texttt{protocol\_type} and \texttt{service} to integers, then dropped both columns before training. The encoding work was pure waste.
   \item \badword{No seed and no stratification.} Splits changed every run and could drift in class balance. Both are fixed now.
   \item \badword{A download that no longer works.} The UCI link returns a 403 response from this network today. The loader tries the scikit-learn figshare mirror of the same file when the original refuses, and fails with a clear message if both do.
-  \item \badword{Colab only cells.} The notebook ended by uploading figures through a Colab widget, with commas in the filenames. Nothing about that runs anywhere else, so figures are now written by the training script itself.
+  \item \badword{Colab only cells.} The notebook ended by uploading figures through a Colab widget, with commas in the filenames. Nothing about that runs anywhere else, so figures are now written directly by the notebook.
 \end{enumerate}
 
 The fixes cost us a nicer headline score, but they gave us a measurement we can actually defend. That felt like the better trade.
@@ -563,11 +563,11 @@ The model is deliberately small: fourteen thousand parameters, 32 input componen
 Everything runs from the repository root:
 
 \begin{lstlisting}[language=bash]
-pip install -e ".[dev]"
-python -m aegis.train
+pip install -r requirements.txt
+jupyter lab main.ipynb
 \end{lstlisting}
 
-The dataset downloads automatically on first run if it is not already in \texttt{data/}. A few useful flags: \texttt{--components 16} changes the PCA width, \texttt{--components 0} turns PCA off, \texttt{--epochs 30} caps training, and \texttt{--max-rows 20000} runs a two minute smoke test on a subset. The notebook \texttt{main.ipynb} walks through the same pipeline interactively. Tests live in \texttt{tests/test\_smoke.py} and cover split sizes, unseen categories, the prediction threshold, output shape, loader validation and download fallback, class weights and the figure helpers.
+The dataset downloads automatically on first run if it is not already in \texttt{data/}. The notebook \texttt{main.ipynb} contains the entire pipeline. Settings at the top of the notebook let you change the PCA width (\texttt{N\_COMPONENTS}), cap training (\texttt{EPOCHS}) or run a smaller smoke test (\texttt{MAX\_ROWS=20000}). The split, PCA and model seeds are fixed, so rerunning the notebook reproduces the same split and training setup in the same environment.
 
 Outputs: \texttt{results/metrics.json} stores the config, split sizes, group counts and every metric in Table~\ref{tab:final}; \texttt{results/model.keras} is the trained network, and figures go to \texttt{docs/figures/}.
 
@@ -580,13 +580,8 @@ Outputs: \texttt{results/metrics.json} stores the config, split sizes, group cou
 \toprule
 \sffamily\bfseries\color{navy} Path & \sffamily\bfseries\color{navy} What is in it \\
 \midrule
-\texttt{src/aegis/data.py} & Dataset loading, download mirrors, binary target, attack family counts \\
-\texttt{src/aegis/preprocess.py} & Encoder, scaler, PCA pipeline and the stratified split \\
-\texttt{src/aegis/model.py} & Network definition, class weights, threshold predictions \\
-\texttt{src/aegis/train.py} & Command line training run and metric reporting \\
-\texttt{src/aegis/plots.py} & Training history, confusion matrix, label mix, family accuracy, confidence, threshold and PCA charts \\
-\texttt{main.ipynb} & Interactive walkthrough of the same pipeline \\
-\texttt{tests/} & Smoke tests on synthetic data \\
+\texttt{main.ipynb} & The whole pipeline: data loading, split, preprocessing, model, training, evaluation, charts and saving results \\
+\texttt{requirements.txt} & Python dependencies for running the notebook \\
 \texttt{results/} & Metrics JSON (including family detection and PCA variance), trained model and the legacy split sweep \\
 \texttt{docs/} & This report, the slide deck, and all chart PNG/PDF files \\
 \bottomrule

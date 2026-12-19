@@ -88,7 +88,7 @@
     \node[fill=tealdark,rounded corners=3pt,inner sep=5pt,text=white,font=\sffamily\footnotesize\bfseries] at (-4.9,0) {494{,}021 rows};
     \node[fill=amber,rounded corners=3pt,inner sep=5pt,text=white,font=\sffamily\footnotesize\bfseries] at (-2.1,0) {41 features};
     \node[fill=white,rounded corners=3pt,inner sep=5pt,text=navy,font=\sffamily\footnotesize\bfseries] at (0.35,0) {23 labels to 2};
-    \node[fill=coral,rounded corners=3pt,inner sep=5pt,text=white,font=\sffamily\footnotesize\bfseries] at (3.2,0) {Accuracy 0.9995};
+    \node[fill=coral,rounded corners=3pt,inner sep=5pt,text=white,font=\sffamily\footnotesize\bfseries] at (3.2,0) {Accuracy 0.9996};
   \end{tikzpicture}
 \end{center}
 \vspace*{0.05cm}
@@ -385,11 +385,11 @@
 \begin{frame}{Final results on a locked test set}
   \begin{columns}[T]
     \begin{column}{0.24\textwidth}
-      \begin{statcard}{Accuracy}\LARGE\bfseries\color{navy}0.9995
+      \begin{statcard}{Accuracy}\LARGE\bfseries\color{navy}0.9996
       \end{statcard}
     \end{column}
     \begin{column}{0.24\textwidth}
-      \begin{statcard}{Balanced accuracy}\LARGE\bfseries\color{navy}0.9994
+      \begin{statcard}{Balanced accuracy}\LARGE\bfseries\color{navy}0.9995
       \end{statcard}
     \end{column}
     \begin{column}{0.24\textwidth}
@@ -397,14 +397,14 @@
       \end{statcard}
     \end{column}
     \begin{column}{0.24\textwidth}
-      \begin{statcard}{ROC AUC}\LARGE\bfseries\color{navy}0.99999
+      \begin{statcard}{ROC AUC}\LARGE\bfseries\color{navy}0.99996
       \end{statcard}
     \end{column}
   \end{columns}
   \vspace{0.35cm}
   \begin{itemize}
     \item Precision is 0.9998 and recall is 0.9996 at the 0.5 threshold
-    \item Confusion counts: 14{,}581 normal connections correct, 11 false alarms and 25 missed intrusions
+    \item Confusion counts: 14{,}582 normal connections correct, 10 false alarms and 22 missed intrusions
     \item Balanced numbers matter more than raw accuracy here. A constant model already scores 0.803
   \end{itemize}
 \end{frame}
@@ -415,7 +415,7 @@
   \includegraphics[width=0.80\textwidth]{figures/training_history.pdf}
   \vspace{0.15cm}
   \begin{itemize}
-    \item Early stopping ended training at epoch 24 and restored the best validation weights
+    \item Early stopping ended training at epoch 34 and restored the best validation weights
     \item Validation tracks training closely, so there is no wide overfitting gap
   \end{itemize}
 \end{frame}

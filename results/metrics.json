@@ -1,6 +1,6 @@
 {
   "config": {
-    "data": "data/kddcup.data_10_percent.gz",
+    "seed": 42,
     "components": 32,
     "epochs": 50,
     "batch_size": 128,
@@ -9,11 +9,7 @@
     "val_size": 0.15,
     "test_size": 0.15,
     "threshold": 0.5,
-    "seed": 42,
-    "max_rows": null,
-    "no_class_weight": false,
-    "output_dir": "results",
-    "figures_dir": "docs/figures"
+    "max_rows": null
   },
   "rows": 494021,
   "intrusion_share": 0.8030893423558918,
@@ -55,36 +51,35 @@
     "test": 74104
   },
   "feature_width": 32,
-  "epochs_run": 24,
+  "epochs_run": 34,
   "metrics": {
-    "accuracy": 0.999514196264709,
-    "balanced_accuracy": 0.9994130394680831,
-    "precision": 0.9998151198359608,
-    "recall": 0.9995799166554644,
-    "f1": 0.999697504411394,
-    "roc_auc": 0.9999902256923563,
+    "accuracy": 0.9995681744575191,
+    "balanced_accuracy": 0.9994725098196324,
+    "precision": 0.9998319327731092,
+    "recall": 0.9996303266568087,
+    "f1": 0.9997311195509696,
+    "roc_auc": 0.9999559085219876,
     "confusion_matrix": [
       [
-        14581,
-        11
+        14582,
+        10
       ],
       [
-        25,
-        59487
+        22,
+        59490
       ]
     ]
   },
-  "train_seconds": 93.8,
   "family_detection": {
     "Normal": {
       "count": 14592,
-      "correct": 14581,
-      "rate": 0.9992461622807017
+      "correct": 14582,
+      "rate": 0.9993146929824561
     },
     "DoS": {
       "count": 58697,
-      "correct": 58691,
-      "rate": 0.9998977801250489
+      "correct": 58694,
+      "rate": 0.9999488900625245
     },
     "U2R": {
       "count": 10,
@@ -93,14 +88,15 @@
     },
     "R2L": {
       "count": 185,
-      "correct": 173,
-      "rate": 0.9351351351351351
+      "correct": 172,
+      "rate": 0.9297297297297298
     },
     "Probe": {
       "count": 620,
-      "correct": 615,
-      "rate": 0.9919354838709677
+      "correct": 616,
+      "rate": 0.9935483870967742
     }
   },
-  "pca_explained_variance": 0.9979764806319715
+  "pca_explained_variance": 0.9979764806319715,
+  "train_seconds": 122.2
 }

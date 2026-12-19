@@ -16,8 +16,8 @@ Arnab Das (19301029) · Avizit Sarkar (19201113) · BRAC University · CSE496
 [![License](https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge)](LICENSE)
 
 [![Dataset](https://img.shields.io/badge/KDD%20Cup%201999-494%2C021%20rows-0E9594?style=for-the-badge)](https://kdd.ics.uci.edu/databases/kddcup99/kddcup.data_10_percent.gz)
-[![Test accuracy](https://img.shields.io/badge/Test%20accuracy-99.95%25-EE964B?style=for-the-badge)](#-results-at-a-glance)
-[![Mistakes](https://img.shields.io/badge/Test%20mistakes-36%20of%2074%2C104-E4572E?style=for-the-badge)](#-a-few-things-we-found-interesting)
+[![Test accuracy](https://img.shields.io/badge/Test%20accuracy-99.96%25-EE964B?style=for-the-badge)](#-results-at-a-glance)
+[![Mistakes](https://img.shields.io/badge/Test%20mistakes-32%20of%2074%2C104-E4572E?style=for-the-badge)](#-a-few-things-we-found-interesting)
 [![Model size](https://img.shields.io/badge/Parameters-14%2C593-12355B?style=for-the-badge)](#model)
 
 ![LaTeX](https://img.shields.io/badge/Report%20%26%20slides-LaTeX-179B9A?style=for-the-badge&logo=latex&logoColor=white)
@@ -43,15 +43,15 @@ along the way.
 
 <table>
 <tr>
-<td align="center" width="20%"><b><font color="#12355B">Accuracy</font></b><br><font size="6" color="#12355B"><b>0.9995</b></font><br><font color="#9AA5B1">held out test set</font></td>
-<td align="center" width="20%"><b><font color="#12355B">Balanced acc.</font></b><br><font size="6" color="#12355B"><b>0.9994</b></font><br><font color="#9AA5B1">fair to the minority class</font></td>
+<td align="center" width="20%"><b><font color="#12355B">Accuracy</font></b><br><font size="6" color="#12355B"><b>0.9996</b></font><br><font color="#9AA5B1">held out test set</font></td>
+<td align="center" width="20%"><b><font color="#12355B">Balanced acc.</font></b><br><font size="6" color="#12355B"><b>0.9995</b></font><br><font color="#9AA5B1">fair to the minority class</font></td>
 <td align="center" width="20%"><b><font color="#0E9594">F1 score</font></b><br><font size="6" color="#0E9594"><b>0.9997</b></font><br><font color="#9AA5B1">precision and recall together</font></td>
-<td align="center" width="20%"><b><font color="#EE964B">ROC AUC</font></b><br><font size="6" color="#EE964B"><b>0.99999</b></font><br><font color="#9AA5B1">ranking quality</font></td>
+<td align="center" width="20%"><b><font color="#EE964B">ROC AUC</font></b><br><font size="6" color="#EE964B"><b>0.99996</b></font><br><font color="#9AA5B1">ranking quality</font></td>
 <td align="center" width="20%"><b><font color="#E4572E">Intrusion share</font></b><br><font size="6" color="#E4572E"><b>80.3%</b></font><br><font color="#9AA5B1">what a constant model scores</font></td>
 </tr>
 </table>
 
-The accuracy is 0.9995 on 74,104 held-out test rows, which works out to 36
+The accuracy is 0.9996 on 74,104 held-out test rows, which works out to 32
 mistakes. That number needs some context. About 80.3% of the dataset is
 attacks, so a model that always answers "intrusion" already scores 0.803.
 Balanced accuracy, precision, recall and the confusion matrix are the numbers
@@ -63,19 +63,18 @@ the [report](docs/Aegis_Complete_Report.pdf).
 
 |  | Predicted normal | Predicted intrusion |
 |---|---:|---:|
-| **Actually normal** | 14,581 | 11 |
-| **Actually intrusion** | 25 | 59,487 |
+| **Actually normal** | 14,582 | 10 |
+| **Actually intrusion** | 22 | 59,490 |
 
-Out of 74,104 test connections, 36 were classified wrongly. Eleven normal
-connections triggered a false alarm, and 25 intrusions slipped through.
+Out of 74,104 test connections, 32 were classified wrongly. Ten normal
+connections triggered a false alarm, and 22 intrusions slipped through.
 
 ---
 
 ## 🎨 Visual results
 
-Here are the charts from the final run. Running `python -m aegis.train`
-generates all of them into [`docs/figures/`](docs/figures/) as both PNG and
-vector PDF.
+Here are the charts from the final run. The notebook writes all of them into
+[`docs/figures/`](docs/figures/) as both PNG and vector PDF.
 
 <table>
 <tr>
@@ -85,7 +84,7 @@ vector PDF.
 </td>
 <td width="50%" valign="top">
 <img src="docs/figures/confusion_matrix.png" alt="Confusion matrix on the test set" width="100%">
-<br><sub><b>Confusion matrix.</b> 14,581 normal connections were called correctly and 59,487 intrusions were caught. Only 36 mistakes in total.</sub>
+<br><sub><b>Confusion matrix.</b> 14,582 normal connections were called correctly and 59,490 intrusions were caught. Only 32 mistakes in total.</sub>
 </td>
 </tr>
 <tr>
@@ -95,17 +94,17 @@ vector PDF.
 </td>
 <td width="50%" valign="top">
 <img src="docs/figures/family_detection.png" alt="Correct verdict rate by traffic family on the test set" width="100%">
-<br><sub><b>Accuracy by family.</b> DoS and Probe are close to perfect, R2L is 93.51%, and U2R is 8 out of 10 test rows. That U2R bar comes with a small-sample warning.</sub>
+<br><sub><b>Accuracy by family.</b> DoS and Probe are close to perfect, R2L is 92.97%, and U2R is 8 out of 10 test rows. That U2R bar comes with a small-sample warning.</sub>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 <img src="docs/figures/confidence_histogram.png" alt="Histogram of predicted intrusion probabilities for normal and intrusive connections" width="100%">
-<br><sub><b>Model confidence.</b> Normal and intrusive connections land at opposite ends of the probability scale. Only 11 false alarms and 25 misses sit near the middle.</sub>
+<br><sub><b>Model confidence.</b> Normal and intrusive connections land at opposite ends of the probability scale. Only 10 false alarms and 22 misses sit near the middle.</sub>
 </td>
 <td width="50%" valign="top">
 <img src="docs/figures/threshold_tradeoff.png" alt="False alarms versus missed intrusions across decision thresholds" width="100%">
-<br><sub><b>Choosing a threshold.</b> Lower thresholds catch more attacks but raise false alarms. Higher thresholds do the reverse. At 0.5 we get 11 false alarms and 25 missed intrusions.</sub>
+<br><sub><b>Choosing a threshold.</b> Lower thresholds catch more attacks but raise false alarms. Higher thresholds do the reverse. At 0.5 we get 10 false alarms and 22 missed intrusions.</sub>
 </td>
 </tr>
 <tr>
@@ -124,14 +123,14 @@ vector PDF.
 
 ## 🎯 A few things we found interesting
 
-- 🪄 **36 mistakes on 74,104 test connections.** That is 99.951% accuracy, with the test set untouched until the last step.
-- 🚨 **Normal traffic false alarm rate: 0.075%.** Only 11 of the 14,592 normal test connections were flagged as intrusions.
+- 🪄 **32 mistakes on 74,104 test connections.** That is 99.957% accuracy, with the test set untouched until the last step.
+- 🚨 **Normal traffic false alarm rate: 0.069%.** Only 10 of the 14,592 normal test connections were flagged as intrusions.
 - 🧠 **32 PCA components keep 99.8% of the variance.** The 116 encoded features go in, 32 components come out, and very little signal is lost.
-- 🐜 **The model is small.** 14,593 parameters across layers of 128 → 64 → 32 → 1, about 57 KB of weights, and around 90 seconds of CPU training.
+- 🐜 **The model is small.** 14,593 parameters across layers of 128 → 64 → 32 → 1, about 57 KB of weights, and around two minutes of CPU training.
 - 👑 **Smurf is the biggest group by far.** It has 280,790 rows, or 56.8% of the whole file. All DoS attacks together are 79.24%.
 - 💜 **U2R is a reminder of the data's limits.** We caught 8 of 10 U2R test rows, but there are only 52 U2R rows in the entire file. A different split could easily move that number.
-- 🎚️ **Thresholds change the error mix.** At 0.05 we get 26 false alarms and 12 misses. At 0.5 it is 11 and 25. At 0.95 it becomes 3 false alarms and 87 misses.
-- 🧮 **Always guessing "intrusion" gets 80.3% accuracy.** Our balanced accuracy is 0.9994, which is a better sign that the model actually learned normal traffic.
+- 🎚️ **Thresholds change the error mix.** At 0.05 we get 24 false alarms and 10 misses. At 0.5 it is 10 and 22. At 0.95 it becomes 5 false alarms and 83 misses.
+- 🧮 **Always guessing "intrusion" gets 80.3% accuracy.** Our balanced accuracy is 0.9995, which is a better sign that the model actually learned normal traffic.
 
 ---
 
@@ -232,30 +231,31 @@ than the sweep results.
 ```bash
 git clone https://github.com/thisisarnabdas/aegis.git
 cd aegis
-pip install -e ".[dev]"
+pip install -r requirements.txt
 
-# trains the model and writes results/metrics.json, results/model.keras
-# and all the charts under docs/figures/ (the dataset downloads on first run)
-python -m aegis.train
+# open main.ipynb in JupyterLab, VS Code, or Google Colab and run all cells
+jupyter lab main.ipynb
 ```
 
-A full run takes about 90 seconds on a typical laptop. The loader downloads the
-dataset on first run if it is not already in `data/`. The original UCI link
-sometimes returns a 403, so the loader tries the scikit-learn figshare mirror
-next and prints a clear message if both fail.
+The whole project lives in [`main.ipynb`](main.ipynb): data loading, split,
+preprocessing, model, training, evaluation, charts, and saving
+`results/metrics.json` and `results/model.keras`. A full run takes about two
+minutes on a typical laptop. The notebook downloads the dataset on first run
+if it is not already in `data/`. The original UCI link sometimes returns a 403,
+so the loader tries the scikit-learn figshare mirror next and prints a clear
+message if both fail.
 
-Handy flags:
+The seeds for the split, PCA and model are fixed, so rerunning the notebook
+in the same environment reproduces the same split and the same numbers. To try a smaller run or change
+the PCA width, edit the settings cell at the top of the notebook:
 
-```bash
-python -m aegis.train --max-rows 20000     # two minute smoke run
-python -m aegis.train --components 16      # change the PCA width
-python -m aegis.train --components 0       # turn PCA off entirely
-python -m aegis.train --epochs 30 --batch-size 64
-python -m pytest tests/ -q                 # tests, no dataset needed
+```python
+SEED = 42
+N_COMPONENTS = 32          # set to 0 to turn PCA off
+EPOCHS = 50
+BATCH_SIZE = 128
+MAX_ROWS = None            # set to 20000 for a quick smoke run
 ```
-
-If you would rather click through the steps, [`main.ipynb`](main.ipynb) runs the
-same pipeline interactively and includes the extra charts.
 
 ---
 
@@ -263,18 +263,14 @@ same pipeline interactively and includes the extra charts.
 
 | Path | What is in it |
 |---|---|
-| `src/aegis/data.py` | Loading, download mirrors, binary target, family counts |
-| `src/aegis/preprocess.py` | Encoder, scaler, PCA pipeline, stratified split |
-| `src/aegis/model.py` | Keras 3 network definition, class weights, threshold predictions |
-| `src/aegis/train.py` | Command line training run, metrics, and chart generation |
-| `src/aegis/plots.py` | Training history, confusion matrix, label mix, family accuracy, confidence, threshold and PCA charts |
-| `main.ipynb` | Interactive walkthrough of the pipeline and charts |
+| `main.ipynb` | The whole pipeline: data loading, split, preprocessing, model, training, evaluation, charts, and saving results |
+| `requirements.txt` | Python dependencies for running the notebook |
 | `docs/figures/` | Every chart as PNG for the web and PDF for LaTeX |
 | `docs/report.tex` | Complete project report, source and compiled PDF |
 | `docs/slides.tex` | Slide deck, source and compiled PDF |
 | `results/metrics.json` | Config, split sizes, family detection, PCA variance and every reported metric |
+| `results/model.keras` | Trained Keras model saved by the notebook |
 | `results/split_sweep_legacy.csv` | Earlier holdout sweep, kept for the record |
-| `tests/test_smoke.py` | Tests on synthetic data: split, encoding, threshold, shapes, loading, charts |
 | `data/kddmodified.csv` | Early six column export. Kept for history, not read by the pipeline |
 
 ---

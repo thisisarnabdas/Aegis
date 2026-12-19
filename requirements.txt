@@ -4,3 +4,4 @@ scikit-learn>=1.5
 matplotlib>=3.9
 keras>=3.12
 tensorflow>=2.22
+jupyterlab>=4.0
